@@ -1072,6 +1072,97 @@ public class MainActivity extends Activity {
     }
 
     
+
+    private static final String[] SCHOOL_DAYS = {"ПОНЕДЕЛЬНИК","ВТОРНИК","СРЕДА","ЧЕТВЕРГ","ПЯТНИЦА"};
+    private static final String[][] DEFAULT_SUBJECTS = {
+        {"РОВ","Технология","Русский язык","Химия","Информатика","Алгебра","Алгебра",""},
+        {"","История","Физика","Английский язык","Русский язык","Русский язык","Биология","Геометрия"},
+        {"Авангард","","","Химия","Литература","Алгебра","География","ВИС"},
+        {"РОВ","Физкультура","Физика","Литература","Биология","Английский язык","Геометрия",""},
+        {"","Физкультура","Химия","География","История","Алгебра","Английский язык",""}
+    };
+    private static final String[][] DEFAULT_ROOMS = {
+        {"—","45","29","23","37","28","28",""},
+        {"","41","32","26","29","29","36","28"},
+        {"—","","","37","29","28","36","28"},
+        {"—","—","32","29","46","23, библиотека 26","28",""},
+        {"","—","42","36","41","28","библиотека",""}
+    };
+    private static final String[] DEFAULT_BELLS = {"8:00–8:40","8:50–9:30","9:50–10:30","10:50–11:30","11:40–12:20","12:30–13:10","13:25–14:05","14:20–15:05"};
+
+    private String schoolDayKey(int day) { return "school_"+(accountUsername.isEmpty()?"guest":accountUsername)+"_day_"+day; }
+    private String schoolBellsKey() { return "school_"+(accountUsername.isEmpty()?"guest":accountUsername)+"_bells"; }
+
+    private void ensureSchoolDefaults() {
+        for(int d=0;d<5;d++) {
+            String key=schoolDayKey(d);
+            if(!prefs.contains(key)) {
+                JSONArray a=new JSONArray();
+                for(int i=0;i<8;i++) {
+                    JSONObject o=new JSONObject();
+                    try{o.put("subject",DEFAULT_SUBJECTS[d][i]);o.put("room",DEFAULT_ROOMS[d][i]);a.put(o);}catch(Exception ignored){}
+                }
+                prefs.edit().putString(key,a.toString()).apply();
+            }
+        }
+        if(!prefs.contains(schoolBellsKey())) {
+            JSONArray a=new JSONArray();for(String v:DEFAULT_BELLS)a.put(v);
+            prefs.edit().putString(schoolBellsKey(),a.toString()).apply();
+        }
+    }
+
+    private JSONArray getSchoolDay(int day) {
+        ensureSchoolDefaults();
+        try{return new JSONArray(prefs.getString(schoolDayKey(day),"[]"));}catch(Exception e){return new JSONArray();}
+    }
+    private JSONArray getSchoolBells() {
+        ensureSchoolDefaults();
+        try{return new JSONArray(prefs.getString(schoolBellsKey(),"[]"));}catch(Exception e){return new JSONArray();}
+    }
+    private String bellAt(int index) {
+        JSONArray a=getSchoolBells();
+        return index>=0&&index<a.length()?a.optString(index,index<8?DEFAULT_BELLS[index]:""):"";
+    }
+    private String bellStart(String range) {
+        if(range==null)return "";String[] p=range.split("[–-]");return p.length>0?p[0].trim():"";
+    }
+    private String bellEnd(String range) {
+        if(range==null)return "";String[] p=range.split("[–-]");return p.length>1?p[1].trim():"";
+    }
+    private void showScheduleEditor(int day) {
+        JSONArray saved=getSchoolDay(day);
+        LinearLayout form=new LinearLayout(this);form.setOrientation(1);form.setPadding(dp(8),dp(4),dp(8),dp(4));
+        EditText[] names=new EditText[8],rooms=new EditText[8];
+        for(int i=0;i<8;i++){
+            JSONObject item=saved.optJSONObject(i);
+            TextView label=text("УРОК "+(i+1),11,GOLD,true);label.setGravity(Gravity.LEFT);form.addView(label);
+            LinearLayout row=new LinearLayout(this);
+            names[i]=new EditText(this);names[i].setSingleLine(true);names[i].setTextColor(LIGHT);names[i].setHintTextColor(0xff8e9db2);names[i].setHint("Предмет");names[i].setText(item==null?"":item.optString("subject",""));
+            rooms[i]=new EditText(this);rooms[i].setSingleLine(true);rooms[i].setTextColor(LIGHT);rooms[i].setHintTextColor(0xff8e9db2);rooms[i].setHint("Кабинет");rooms[i].setText(item==null?"":item.optString("room",""));
+            row.addView(names[i],new LinearLayout.LayoutParams(0,dp(48),2));row.addView(rooms[i],new LinearLayout.LayoutParams(0,dp(48),1));form.addView(row);
+        }
+        ScrollView sc=new ScrollView(this);sc.addView(form);
+        new AlertDialog.Builder(this,R.style.PopaDialogTheme).setTitle("Настроить · "+SCHOOL_DAYS[day]).setView(sc)
+            .setPositiveButton("Сохранить",(d,w)->{
+                JSONArray out=new JSONArray();
+                for(int i=0;i<8;i++){JSONObject o=new JSONObject();try{o.put("subject",names[i].getText().toString().trim());o.put("room",rooms[i].getText().toString().trim());out.put(o);}catch(Exception ignored){}}
+                prefs.edit().putString(schoolDayKey(day),out.toString()).apply();showPage("schedule");
+            }).setNegativeButton("Отмена",null).show();
+    }
+    private void showBellEditor() {
+        JSONArray saved=getSchoolBells();LinearLayout form=new LinearLayout(this);form.setOrientation(1);form.setPadding(dp(8),dp(4),dp(8),dp(4));EditText[] fields=new EditText[8];
+        for(int i=0;i<8;i++){TextView label=text("ЗВОНОК "+(i+1),11,GOLD,true);label.setGravity(Gravity.LEFT);form.addView(label);
+            fields[i]=new EditText(this);fields[i].setSingleLine(true);fields[i].setTextColor(LIGHT);fields[i].setHintTextColor(0xff8e9db2);fields[i].setHint("Например, 8:00–8:40");fields[i].setText(saved.optString(i,i<8?DEFAULT_BELLS[i]:""));form.addView(fields[i],new LinearLayout.LayoutParams(-1,dp(46)));}
+        ScrollView sc=new ScrollView(this);sc.addView(form);
+        new AlertDialog.Builder(this,R.style.PopaDialogTheme).setTitle("Настроить звонки").setView(sc)
+            .setPositiveButton("Сохранить",(d,w)->{
+                JSONArray out=new JSONArray();
+                for(int i=0;i<8;i++){String value=fields[i].getText().toString().trim();
+                    if(!value.isEmpty()&&!value.matches("\\d{1,2}:\\d{2}\\s*[–-]\\s*\\d{1,2}:\\d{2}")){showPopaToast("Проверь формат времени: 8:00–8:40");return;}out.put(value);}
+                prefs.edit().putString(schoolBellsKey(),out.toString()).apply();showPage("bells");
+            }).setNegativeButton("Отмена",null).show();
+    }
+
     private void buildSchedulePage(int selectedDay) {
         ensureSchoolDefaults();
         java.util.Calendar now=java.util.Calendar.getInstance();
