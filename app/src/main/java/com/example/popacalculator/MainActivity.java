@@ -42,6 +42,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.*;
 import java.util.Locale;
 import java.util.ArrayList;
