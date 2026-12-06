@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
     private ScrollView chatScroll;
     private EditText chatInput;
     private AlertDialog chatDialog;
+    private TextView typingIndicator;
     private static final String SOLVER_URL = "https://popa-math-solver.bust1516.workers.dev";
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private static final int LIGHT = 0xffeee6d5;
@@ -373,28 +374,57 @@ public class MainActivity extends Activity {
 
     private void appendChatMessage(String role, String message) {
         if (chatMessages == null) return;
-        TextView bubble = text(message, 15, role.equals("user") ? INK : LIGHT, false);
+        boolean user = role.equals("user");
+        LinearLayout messageBlock = new LinearLayout(this);
+        messageBlock.setOrientation(LinearLayout.VERTICAL);
+        messageBlock.setGravity(user ? Gravity.RIGHT : Gravity.LEFT);
+
+        TextView sender = text(user ? "ТЫ" : "♟  ПОПА ИИ", 10,
+            user ? 0xffc7a45b : 0xffc7bda9, true);
+        sender.setGravity(user ? Gravity.RIGHT : Gravity.LEFT);
+        LinearLayout.LayoutParams senderLp = new LinearLayout.LayoutParams(-1, dp(18));
+        messageBlock.addView(sender, senderLp);
+
+        TextView bubble = text(message, 15, user ? INK : LIGHT, false);
         bubble.setGravity(Gravity.LEFT);
-        bubble.setTypeface(Typeface.create(role.equals("assistant") ? "serif" : "sans-serif", Typeface.NORMAL));
+        bubble.setTypeface(Typeface.create(user ? "sans-serif" : "serif", Typeface.NORMAL));
         bubble.setLineSpacing(dp(3), 1.0f);
         bubble.setPadding(dp(13), dp(11), dp(13), dp(11));
-        bubble.setBackground(tile(role.equals("user") ? GOLD : DARK, 10));
+        bubble.setBackground(tile(user ? GOLD : DARK, 10));
+        messageBlock.addView(bubble, new LinearLayout.LayoutParams(-1, -2));
+
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-            role.equals("user") ? (int)(getResources().getDisplayMetrics().widthPixels * 0.78f) : -1,
+            user ? (int)(getResources().getDisplayMetrics().widthPixels * 0.78f) : -1,
             -2
         );
-        lp.gravity = role.equals("user") ? Gravity.RIGHT : Gravity.LEFT;
-        lp.setMargins(0, dp(4), 0, dp(7));
-        chatMessages.addView(bubble, lp);
+        lp.gravity = user ? Gravity.RIGHT : Gravity.LEFT;
+        lp.setMargins(0, dp(5), 0, dp(9));
+        chatMessages.addView(messageBlock, lp);
         if (chatScroll != null) chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
+    }
+
+    private void showTyping() {
+        hideTyping();
+        if (chatMessages == null) return;
+        typingIndicator = text("♟  ПОПА ИИ ПЕЧАТАЕТ...", 11, GOLD, true);
+        typingIndicator.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(30));
+        lp.setMargins(dp(4), dp(2), 0, dp(4));
+        chatMessages.addView(typingIndicator, lp);
+        if (chatScroll != null) chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
+    }
+
+    private void hideTyping() {
+        if (typingIndicator != null && chatMessages != null) {
+            chatMessages.removeView(typingIndicator);
+        }
+        typingIndicator = null;
     }
 
     private void sendChatMessage(String question) {
         JSONArray history = new JSONArray(chatHistory);
         addHistory("user", question);
-        if (chatDialog != null && chatDialog.isShowing()) {
-            appendChatMessage("assistant", "Думаю...");
-        }
+        if (chatDialog != null && chatDialog.isShowing()) showTyping();
 
         new Thread(() -> {
             HttpURLConnection connection = null;
@@ -432,15 +462,15 @@ public class MainActivity extends Activity {
 
                 mainHandler.post(() -> {
                     addHistory("assistant", answer);
-                    if (chatMessages != null) {
-                        int count = chatMessages.getChildCount();
-                        if (count > 0) chatMessages.removeViewAt(count - 1);
-                    }
+                    hideTyping();
                     appendChatMessage("assistant", answer);
                 });
             } catch (Exception e) {
                 String error = e.getMessage() == null ? "Не удалось отправить сообщение." : e.getMessage();
-                mainHandler.post(() -> appendChatMessage("assistant", "Ошибка: " + error));
+                mainHandler.post(() -> {
+                    hideTyping();
+                    appendChatMessage("assistant", "Не удалось ответить: " + error);
+                });
             } finally {
                 if (connection != null) connection.disconnect();
             }
