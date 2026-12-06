@@ -93,6 +93,15 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(12), dp(12), dp(12), dp(10));
         root.setBackgroundColor(INK);
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            view.setPadding(
+                dp(12) + insets.getSystemWindowInsetLeft(),
+                dp(12) + insets.getSystemWindowInsetTop(),
+                dp(12) + insets.getSystemWindowInsetRight(),
+                dp(10) + insets.getSystemWindowInsetBottom()
+            );
+            return insets;
+        });
         setContentView(root);
 
         LinearLayout header = new LinearLayout(this);
