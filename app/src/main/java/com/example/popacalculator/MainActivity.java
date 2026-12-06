@@ -163,14 +163,16 @@ public class MainActivity extends Activity {
         else if ("graphs".equals(page)) buildGraphPage();
         else if ("tools".equals(page)) buildToolsPage();
         else if ("history".equals(page)) buildHistoryPage();
-        else if ("stats".equals(page)) buildStatsPage();
+        else if ("stats".equals(page)) buildHistoryPage();
+        else if ("study".equals(page)) buildStudyPage();
+        else if ("more".equals(page)) buildMorePage();
         else if ("schedule".equals(page)) buildSchedulePage(-1);
         else if ("bells".equals(page)) buildBellPage();
         else if ("account".equals(page)) buildAccountPage();
         else if ("admin".equals(page)) buildAdminPage();
         else if ("reference".equals(page)) buildReferencePage();
         else if ("planner".equals(page)) buildPlannerPage();
-        else if ("chess".equals(page)) buildChessPage();
+
         else if ("3dlab".equals(page)) build3dLabPage();
         buildBottomNav();
         pageContent.post(() -> {
@@ -350,44 +352,77 @@ public class MainActivity extends Activity {
         brand.addView(profile, new LinearLayout.LayoutParams(dp(48), dp(48)));
         body.addView(brand);
 
-        TextView welcome = text("Привет! Что будем делать сегодня?", 21, LIGHT, true);
+        TextView welcome = text("Математика — в одном месте", 20, LIGHT, true);
         welcome.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        welcome.setPadding(dp(2), dp(23), dp(2), dp(14));
+        welcome.setPadding(dp(2), dp(22), dp(2), dp(5));
         body.addView(welcome);
+        TextView hint = text("Выбери направление", 12, 0xffb7c1b9, false);
+        hint.setGravity(Gravity.LEFT);
+        hint.setPadding(dp(2), 0, 0, dp(12));
+        body.addView(hint);
 
         LinearLayout row1 = new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
-        addHomeGridCard(row1, "＋", "Калькулятор", "Обычный и научный", () -> showPage("calculator"));
-        addHomeGridCard(row1, "✦", "ИИ-репетитор", "Полноценный чат", () -> openChat(null));
+        addHomeGridCard(row1, "＋", "Калькулятор", "Обычный и научный режимы", () -> showPage("calculator"));
+        addHomeGridCard(row1, "✦", "ИИ", "Решение задач и помощь по фото", () -> showAiHub());
         body.addView(row1);
         LinearLayout row2 = new LinearLayout(this);
         row2.setOrientation(LinearLayout.HORIZONTAL);
-        addHomeGridCard(row2, "▧", "Решить по фото", "Сфотографируй задание", () -> choosePhoto());
-        addHomeGridCard(row2, "⌁", "Графики", "Строй функции", () -> showPage("graphs"));
+        addHomeGridCard(row2, "▤", "Учёба", "Расписание, формулы и задания", () -> showPage("study"));
+        addHomeGridCard(row2, "✧", "3D-лаборатория", "Изучай модели в 3D", () -> showPage("3dlab"));
         body.addView(row2);
-        LinearLayout row3 = new LinearLayout(this);
-        row3.setOrientation(LinearLayout.HORIZONTAL);
-        addHomeGridCard(row3, "📐", "Инструменты", "Геометрия и проверка", () -> showPage("tools"));
-        addHomeGridCard(row3, "◷", "История", "Твои вычисления", () -> showPage("history"));
-        body.addView(row3);
-        LinearLayout row4 = new LinearLayout(this);
-        row4.setOrientation(LinearLayout.HORIZONTAL);
-        addHomeGridCard(row4, "▤", "Расписание", "Уроки, кабинеты и звонки", () -> showPage("schedule"));
-        addHomeGridCard(row4, "◷", "Статистика", "Твой прогресс", () -> showPage("stats"));
-        body.addView(row4);
-        LinearLayout row5=new LinearLayout(this);row5.setOrientation(LinearLayout.HORIZONTAL);
-        addHomeGridCard(row5,"📚","Формулы","Поиск и примеры",()->showPage("reference"));
-        addHomeGridCard(row5,"✓","Планер","Задания, оценки, заметки",()->showPage("planner"));body.addView(row5);
-        LinearLayout row6=new LinearLayout(this);row6.setOrientation(LinearLayout.HORIZONTAL);addHomeGridCard(row6,"♞","Шахматы","Тактика и задачка дня",()->showPage("chess"));body.addView(row6);
-        LinearLayout row7=new LinearLayout(this);row7.setOrientation(LinearLayout.HORIZONTAL);
-        addHomeGridCard(row7,"⏱","Звонки","Таймер до звонка и прогресс уроков",()->showPage("bells"));
-        addHomeGridCard(row7,"▤","Расписание","Предметы и кабинеты",()->showPage("schedule"));body.addView(row7);
-        LinearLayout row8=new LinearLayout(this);row8.setOrientation(LinearLayout.HORIZONTAL);
-        addHomeGridCard(row8,"✧","3D-лаборатория","Живые модели: вращай и изучай",()->showPage("3dlab"));body.addView(row8);
+
+        TextView more = text("ЕЩЁ  →", 12, GOLD, true);
+        more.setGravity(Gravity.CENTER);
+        more.setBackground(tile(0xff202a36, 16));
+        LinearLayout.LayoutParams moreLp = new LinearLayout.LayoutParams(-1, dp(48));
+        moreLp.setMargins(dp(3), dp(16), dp(3), dp(4));
+        body.addView(more, moreLp);
+        more.setOnClickListener(v -> showPage("more"));
 
         TextView footer = text("ТВОЯ МАТЕМАТИКА. ТВОИ ПРАВИЛА.", 10, 0xff8e9b90, true);
-        footer.setPadding(0, dp(18), 0, dp(8));
+        footer.setPadding(0, dp(12), 0, dp(8));
         body.addView(footer);
+    }
+
+    private void showAiHub() {
+        new AlertDialog.Builder(this)
+            .setTitle("ПОПА ИИ")
+            .setItems(new String[]{"Открыть ИИ-репетитора", "Решить пример по фото"}, (dialog, which) -> {
+                if (which == 0) openChat(null);
+                else choosePhoto();
+            })
+            .setNegativeButton("Отмена", null)
+            .show();
+    }
+
+    private void buildStudyPage() {
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(3), dp(5), dp(3), dp(16));
+        scroll.addView(body);
+        pageContent.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
+        addPageHeader("УЧЁБА", "Всё необходимое для занятий");
+        addHomeCard(body, "▤", "Расписание", "Предметы и кабинеты", () -> showPage("schedule"));
+        addHomeCard(body, "⏱", "Звонки", "Таймер до следующего урока", () -> showPage("bells"));
+        addHomeCard(body, "⌁", "Графики", "Построение функций", () -> showPage("graphs"));
+        addHomeCard(body, "📐", "Математические инструменты", "Геометрия и вычисления", () -> showPage("tools"));
+        addHomeCard(body, "ƒx", "Справочник формул", "Алгебра, геометрия и тригонометрия", () -> showPage("reference"));
+        addHomeCard(body, "✓", "Планер", "Задания, оценки и заметки", () -> showPage("planner"));
+    }
+
+    private void buildMorePage() {
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(3), dp(5), dp(3), dp(16));
+        scroll.addView(body);
+        pageContent.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
+        addPageHeader("ЕЩЁ", "Дополнительные возможности");
+        addHomeCard(body, "◷", "История и статистика", "Вычисления, сообщения ИИ и прогресс", () -> showPage("history"));
+        addHomeCard(body, "◉", "Профиль", "Аккаунт и настройки доступа", () -> showPage("account"));
+        addHomeCard(body, "⌘", "Инструменты", "Дополнительные математические функции", () -> showPage("tools"));
     }
 
     private void addHomeGridCard(LinearLayout row, String icon, String title, String detail, Runnable action) {
@@ -433,7 +468,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(-1, -2);
         infoLp.setMargins(0, dp(18), 0, dp(12));
         box.addView(privacy, infoLp);
-        TextView admin = text("♜  АДМИН-ПАНЕЛЬ · СПИСОК ПОЛЬЗОВАТЕЛЕЙ", 13, INK, true);
+        TextView admin = text("▣  АДМИН-ПАНЕЛЬ · СПИСОК ПОЛЬЗОВАТЕЛЕЙ", 13, INK, true);
         admin.setBackground(tile(GOLD, 12));
         admin.setPadding(dp(10), 0, dp(10), 0);
         admin.setOnClickListener(v -> showAdminPasswordDialog());
@@ -826,13 +861,36 @@ public class MainActivity extends Activity {
     }
 
     private void buildHistoryPage() {
+        ScrollView scroll = new ScrollView(this);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(3), dp(5), dp(3), 0);
-        pageContent.addView(body, new LinearLayout.LayoutParams(-1, -1));
-        addPageHeader("ИСТОРИЯ", "Сохранённые вычисления");
+        body.setPadding(dp(3), dp(5), dp(3), dp(16));
+        scroll.addView(body);
+        pageContent.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
+        addPageHeader("ИСТОРИЯ И СТАТИСТИКА", "Твои вычисления и активность в ПОПА");
+
+        addHomeCard(body, "＝", "Вычисления", calculationHistory.size() + " сохранено", () -> {
+            if (calculationHistory.isEmpty()) {
+                showStyledMessage("История вычислений", "Здесь появятся твои решения.");
+            } else {
+                StringBuilder all = new StringBuilder();
+                for (String line : calculationHistory) all.append(line).append("\\n\\n");
+                showStyledMessage("Последние вычисления", all.toString());
+            }
+        });
+        addHomeCard(body, "✦", "Сообщения ИИ", chatHistory.size() + " сообщений в текущем чате", () -> openChat(null));
+        addHomeCard(body, "ƒx", "Научный режим", scientific ? "Включён" : "Выключен", () -> {
+            scientific = !scientific;
+            showPage("history");
+        });
+
+        TextView section = text("СОХРАНЁННЫЕ ВЫЧИСЛЕНИЯ", 12, GOLD, true);
+        section.setGravity(Gravity.LEFT);
+        section.setPadding(dp(2), dp(16), 0, dp(8));
+        body.addView(section);
         if (calculationHistory.isEmpty()) {
             TextView empty = text("Здесь появятся твои вычисления.", 14, 0xffb7c1b9, false);
+            empty.setGravity(Gravity.LEFT);
             body.addView(empty);
         } else {
             for (String line : calculationHistory) {
@@ -1227,26 +1285,22 @@ public class MainActivity extends Activity {
         }catch(Exception e){Toast.makeText(this,"Формат даты: дд.мм.гггг чч:мм",Toast.LENGTH_LONG).show();}
     }
 
-    private void buildChessPage(){
-        LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(4),dp(5),dp(4),dp(8));pageContent.addView(root,new LinearLayout.LayoutParams(-1,-1));addPageHeader("ШАХМАТНЫЙ КЛУБ","Тактика · задачи дня");
-        TextView board=text("♜  ♞  ♝  ♛  ♚  ♝  ♞  ♜\n♟  ♟  ♟  ♟  ♟  ♟  ♟  ♟\n\n♙       ♘       ♙\n\n♙  ♙  ♙  ♙  ♙  ♙  ♙  ♙",25,GOLD,true);board.setBackground(tile(0xff26392f,14));board.setPadding(dp(10),dp(18),dp(10),dp(18));root.addView(board,new LinearLayout.LayoutParams(-1,dp(190)));android.animation.ObjectAnimator pulse=android.animation.ObjectAnimator.ofFloat(board,"alpha",0.82f,1f);pulse.setDuration(1500);pulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);pulse.start();
-        String[] puzzles={"Мат в один ход: белые — король g1, ферзь h5; чёрные — король g8, пешки f7, g7, h7. Найди ход ферзём.","Тактика: белая ладья e1, белый король g1; чёрные — король g8 и ладья e8. Найди тактическую возможность.","Найди шах с угрозой мата: белый ферзь d5, белый король g1; чёрные — король g8 и пешка g7."};int n=java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR)%puzzles.length;TextView tag=text("ЗАДАЧА ДНЯ №"+(n+1),13,GOLD,true);tag.setPadding(0,dp(12),0,dp(5));root.addView(tag);TextView task=text(puzzles[n],14,LIGHT,false);task.setGravity(Gravity.LEFT);task.setPadding(dp(12),dp(12),dp(12),dp(12));task.setBackground(tile(DARK,10));root.addView(task);
-        TextView hint=text("ПОЛУЧИТЬ ПОДСКАЗКУ",12,INK,true);hint.setBackground(tile(GOLD,10));hint.setOnClickListener(v->startMode("Дай подсказку к шахматной задаче, не раскрывай ответ сразу: "+puzzles[n]));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(46));lp.setMargins(0,dp(10),0,dp(5));root.addView(hint,lp);
-        TextView explain=text("РАЗОБРАТЬ РЕШЕНИЕ",12,LIGHT,true);explain.setBackground(tile(0xff304638,10));explain.setOnClickListener(v->startMode("Разбери задачу и объясни правильный ход: "+puzzles[n]));root.addView(explain,new LinearLayout.LayoutParams(-1,dp(46)));
-    }
-
     private void buildBottomNav() {
         bottomNav.removeAllViews();
         addNavItem("⌂", "Главная", "home");
         addNavItem("＋", "Кальк.", "calculator");
-        addNavItem("✦", "ИИ-чат", "chat");
-        addNavItem("⌁", "Графики", "graphs");
-        addNavItem("▤", "Уроки", "schedule");
-        addNavItem("⏱", "Звонки", "bells");
+        addNavItem("✦", "ИИ", "chat");
+        addNavItem("▤", "Учёба", "study");
+        addNavItem("⋯", "Ещё", "more");
     }
 
     private void addNavItem(String glyph, String label, String page) {
-        boolean selected = activePage.equals(page) || (page.equals("tools") && (activePage.equals("history") || activePage.equals("stats")));
+        boolean selected = activePage.equals(page)
+            || (page.equals("study") && (activePage.equals("schedule") || activePage.equals("bells")
+                || activePage.equals("graphs") || activePage.equals("tools") || activePage.equals("reference")
+                || activePage.equals("planner")))
+            || (page.equals("more") && (activePage.equals("history") || activePage.equals("stats")
+                || activePage.equals("account") || activePage.equals("admin")));
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.VERTICAL);
         item.setGravity(Gravity.CENTER);
@@ -1256,9 +1310,8 @@ public class MainActivity extends Activity {
         item.addView(name);
         item.setOnClickListener(v -> {
             if (page.equals("chat")) openChat(null);
-            else if (page.equals("tools")) showPage("tools");
-            else if (page.equals("schedule")) showPage("schedule");
-            else if (page.equals("bells")) showPage("bells");
+            else if (page.equals("study")) showPage("study");
+            else if (page.equals("more")) showPage("more");
             else showPage(page);
         });
         bottomNav.addView(item, new LinearLayout.LayoutParams(0, -1, 1));
