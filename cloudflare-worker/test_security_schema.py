@@ -12,7 +12,11 @@ def check_fresh_database():
     assert {"users", "auth_sessions", "security_rate_limits"} <= tables
     columns = {row[1] for row in db.execute("PRAGMA table_info(users)")}
     assert "password_iterations" in columns
-    assert db.execute("SELECT password_iterations FROM users").fetchone() is None
+    db.execute(
+        "INSERT INTO users (id, first_name, username, password_hash, salt, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        ("new-user", "New", "new_user", "hash", "salt", "2026-01-01")
+    )
+    assert db.execute("SELECT password_iterations FROM users WHERE id='new-user'").fetchone()[0] == 210000
     db.close()
 
 def check_existing_database_migration():
