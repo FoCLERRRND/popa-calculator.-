@@ -84,6 +84,10 @@ export default {
         try {
           const table = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='users'").first();
           status.usersTableReady = !!table;
+          const securityTables = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('auth_sessions', 'security_rate_limits')").all();
+          status.securityTablesReady = (securityTables.results || []).length === 2;
+          const userColumns = await env.DB.prepare("PRAGMA table_info(users)").all();
+          status.passwordIterationsReady = (userColumns.results || []).some(column => column.name === "password_iterations");
         } catch (e) {
           status.usersTableReady = false;
           console.error("Health D1 check failed:", e);
@@ -269,8 +273,7 @@ export default {
       return Response.json({ text: answer }, { headers: cors });
     } catch (error) {
       console.error("Worker request failed:", error);
-      const diagnostic = String(error && error.message || "Неизвестная ошибка").replace(/[\\r\\n]+/g, " ").slice(0, 240);
-      return json({ error: "Ошибка на сервере: " + diagnostic }, 500, cors);
+      return json({ error: "Внутренняя ошибка сервера. Попробуй позже." }, 500, cors);
     }
   }
 };
