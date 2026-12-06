@@ -387,6 +387,20 @@ public class MainActivity extends Activity {
         s = s.replace("\\text{", "");
         s = s.replace("\\times", "×").replace("\\cdot", "·").replace("\\div", "÷");
         s = s.replace("\\neq", "≠").replace("\\ne", "≠");
+        s = s.replace("\\notin", "∉").replace("\\in", "∈").replace("\\ni", "∋");
+        s = s.replace("\\subseteq", "⊆").replace("\\supseteq", "⊇");
+        s = s.replace("\\subset", "⊂").replace("\\supset", "⊃").replace("\\nsubset", "⊄");
+        s = s.replace("\\cup", "∪").replace("\\cap", "∩").replace("\\emptyset", "∅").replace("\\varnothing", "∅");
+        s = s.replace("\\forall", "∀").replace("\\exists", "∃").replace("\\land", "∧").replace("\\wedge", "∧");
+        s = s.replace("\\lor", "∨").replace("\\vee", "∨").replace("\\neg", "¬").replace("\\oplus", "⊕");
+        s = s.replace("\\top", "⊤").replace("\\bot", "⊥").replace("\\iff", "⇔").replace("\\implies", "⇒");
+        s = s.replace("\\therefore", "∴").replace("\\propto", "∝").replace("\\equiv", "≡");
+        s = s.replace("\\ll", "≪").replace("\\gg", "≫").replace("\\le", "≤").replace("\\ge", "≥");
+        s = s.replace("\\sum", "∑").replace("\\prod", "∏").replace("\\int", "∫").replace("\\partial", "∂");
+        s = s.replace("\\nabla", "∇").replace("\\Delta", "Δ").replace("\\infty", "∞");
+        s = s.replace("\\degree", "°").replace("\\prime", "′").replace("\\cdots", "…").replace("\\ldots", "…");
+        s = s.replace("\\permil", "‰").replace("\\langle", "⟨").replace("\\rangle", "⟩");
+
         s = s.replace("\\leq", "≤").replace("\\geq", "≥");
         s = s.replace("\\Rightarrow", "⇒").replace("\\rightarrow", "→");
         s = s.replace("\\pi", "π").replace("\\approx", "≈");
