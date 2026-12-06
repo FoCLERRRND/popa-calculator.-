@@ -1,3 +1,6 @@
+-- Run once on the existing database. Existing password hashes remain valid at 100,000 iterations.
+ALTER TABLE users ADD COLUMN password_iterations INTEGER NOT NULL DEFAULT 100000;
+
 -- Apply this once to the existing POPA D1 database before deploying the hardened Worker.
 CREATE TABLE IF NOT EXISTS auth_sessions (
   id TEXT PRIMARY KEY NOT NULL,
