@@ -102,6 +102,10 @@ public class MainActivity extends Activity {
 
     private LinearLayout appRoot, pageContent, bottomNav;
     private String activePage = "home";
+    private TextView bellCountdownText, bellStatusText, bellPassedText;
+    private final Runnable bellTicker = new Runnable() {
+        @Override public void run() { if ("bells".equals(activePage)) { updateBellStatus(); mainHandler.postDelayed(this, 1000); } }
+    };
 
     private void build() {
         appRoot = new LinearLayout(this);
@@ -129,6 +133,7 @@ public class MainActivity extends Activity {
     }
 
     private void showPage(String page) {
+        mainHandler.removeCallbacks(bellTicker);
         activePage = page;
         pageContent.removeAllViews();
         if ("home".equals(page)) buildHomePage();
@@ -139,6 +144,7 @@ public class MainActivity extends Activity {
         else if ("history".equals(page)) buildHistoryPage();
         else if ("stats".equals(page)) buildStatsPage();
         else if ("schedule".equals(page)) buildSchedulePage(-1);
+        else if ("bells".equals(page)) buildBellPage();
         else if ("account".equals(page)) buildAccountPage();
         else if ("reference".equals(page)) buildReferencePage();
         else if ("planner".equals(page)) buildPlannerPage();
@@ -237,6 +243,9 @@ public class MainActivity extends Activity {
         addHomeGridCard(row5,"📚","Формулы","Поиск и примеры",()->showPage("reference"));
         addHomeGridCard(row5,"✓","Планер","Задания, оценки, заметки",()->showPage("planner"));body.addView(row5);
         LinearLayout row6=new LinearLayout(this);row6.setOrientation(LinearLayout.HORIZONTAL);addHomeGridCard(row6,"♞","Шахматы","Тактика и задачка дня",()->showPage("chess"));body.addView(row6);
+        LinearLayout row7=new LinearLayout(this);row7.setOrientation(LinearLayout.HORIZONTAL);
+        addHomeGridCard(row7,"⏱","Звонки","Таймер до звонка и прогресс уроков",()->showPage("bells"));
+        addHomeGridCard(row7,"▤","Расписание","Предметы и кабинеты",()->showPage("schedule"));body.addView(row7);
 
         TextView footer = text("ТВОЯ МАТЕМАТИКА. ТВОИ ПРАВИЛА.", 10, 0xff8e9b90, true);
         footer.setPadding(0, dp(18), 0, dp(8));
@@ -873,6 +882,127 @@ public class MainActivity extends Activity {
         body.addView(breakInfo);
     }
 
+    private void buildBellPage() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(3), dp(5), dp(3), dp(8));
+        pageContent.addView(root, new LinearLayout.LayoutParams(-1, -1));
+        addPageHeader("ЗВОНКИ", "Обратный отсчёт и прогресс учебного дня");
+        LinearLayout hero = new LinearLayout(this);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setGravity(Gravity.CENTER);
+        hero.setPadding(dp(16), dp(18), dp(16), dp(18));
+        hero.setBackground(tile(0xff20372b, 17));
+        hero.addView(text("ДО БЛИЖАЙШЕГО ЗВОНКА", 11, GOLD, true));
+        bellCountdownText = text("--:--:--", 36, LIGHT, true);
+        bellStatusText = text("Определяем статус...", 14, 0xffc2cdbf, true);
+        bellPassedText = text("Прошло уроков: 0", 13, GOLD, true);
+        hero.addView(bellCountdownText);
+        hero.addView(bellStatusText);
+        hero.addView(bellPassedText);
+        LinearLayout.LayoutParams heroLp = new LinearLayout.LayoutParams(-1, -2);
+        heroLp.setMargins(0, 0, 0, dp(12));
+        root.addView(hero, heroLp);
+        TextView heading = text("ЗВОНКИ НА СЕГОДНЯ", 13, GOLD, true);
+        heading.setGravity(Gravity.LEFT);
+        heading.setPadding(dp(3), dp(5), 0, dp(8));
+        root.addView(heading);
+        String[] times = {"8:00–8:40", "8:50–9:30", "9:50–10:30", "10:50–11:30",
+            "11:40–12:20", "12:30–13:10", "13:25–14:05", "14:20–15:05"};
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(11), dp(5), dp(11), dp(5));
+        card.setBackground(tile(0xff26392f, 14));
+        root.addView(card, new LinearLayout.LayoutParams(-1, -2));
+        for (int i = 0; i < times.length; i++) {
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(5), dp(9), dp(5), dp(9));
+            TextView number = text(String.format(Locale.getDefault(), "%02d", i + 1), 15, GOLD, true);
+            number.setBackground(tile(DARK, 8));
+            row.addView(number, new LinearLayout.LayoutParams(dp(40), dp(38)));
+            TextView time = text(times[i], 14, LIGHT, true);
+            time.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+            time.setPadding(dp(12), 0, 0, 0);
+            row.addView(time, new LinearLayout.LayoutParams(0, -2, 1));
+            row.addView(text("УРОК", 9, 0xffb7c1b9, true));
+            card.addView(row);
+            if (i < times.length - 1) {
+                View line = new View(this);
+                line.setBackgroundColor(0xff405447);
+                card.addView(line, new LinearLayout.LayoutParams(-1, dp(1)));
+            }
+        }
+        TextView note = text("Счётчик обновляется каждую секунду. В выходные учебный прогресс не рассчитывается.", 10, 0xffaeb9af, false);
+        note.setGravity(Gravity.LEFT);
+        note.setPadding(dp(4), dp(10), dp(4), 0);
+        root.addView(note);
+        updateBellStatus();
+        mainHandler.postDelayed(bellTicker, 1000);
+    }
+
+    private int clockMinutes(String value) {
+        String[] parts = value.split(":");
+        return Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
+    }
+
+    private String countdown(long seconds) {
+        if (seconds < 0) seconds = 0;
+        return String.format(Locale.getDefault(), "%02d:%02d:%02d",
+            seconds / 3600, (seconds % 3600) / 60, seconds % 60);
+    }
+
+    private int countLessons(String[] subjects) {
+        int count = 0;
+        for (String subject : subjects) if (subject != null && !subject.trim().isEmpty()) count++;
+        return count;
+    }
+
+    private void updateBellStatus() {
+        if (bellCountdownText == null || bellStatusText == null || bellPassedText == null) return;
+        String[] starts = {"8:00", "8:50", "9:50", "10:50", "11:40", "12:30", "13:25", "14:20"};
+        String[] ends = {"8:40", "9:30", "10:30", "11:30", "12:20", "13:10", "14:05", "15:05"};
+        String[][] subjects = {
+            {"РОВ", "Технология", "Русский язык", "Химия", "Информатика", "Алгебра", "Алгебра"},
+            {"", "История", "Физика", "Английский язык", "Русский язык", "Русский язык", "Биология", "Геометрия"},
+            {"Авангард", "", "", "Химия", "Литература", "Алгебра", "География", "ВИС"},
+            {"РОВ", "Физкультура", "Физика", "Литература", "Биология", "Английский язык", "Геометрия"},
+            {"", "Физкультура", "Химия", "География", "История", "Алгебра", "Английский язык"}
+        };
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        int weekday = now.get(java.util.Calendar.DAY_OF_WEEK) - 2;
+        if (weekday < 0 || weekday > 4) {
+            bellStatusText.setText("Сегодня выходной");
+            bellCountdownText.setText("—");
+            bellPassedText.setText("Учебных уроков прошло: —");
+            return;
+        }
+        int minute = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE);
+        int second = now.get(java.util.Calendar.SECOND);
+        int current = -1, next = -1, passed = 0;
+        for (int i = 0; i < 8; i++) {
+            int start = clockMinutes(starts[i]), end = clockMinutes(ends[i]);
+            boolean hasLesson = i < subjects[weekday].length && !subjects[weekday][i].trim().isEmpty();
+            if (hasLesson && minute >= end) passed++;
+            if (hasLesson && minute >= start && minute < end) current = i;
+            if (hasLesson && minute < start && next < 0) next = i;
+        }
+        bellPassedText.setText("Уроков уже прошло: " + passed + " из " + countLessons(subjects[weekday]));
+        int target;
+        if (current >= 0) {
+            target = clockMinutes(ends[current]);
+            bellStatusText.setText("Идёт урок №" + (current + 1) + " · до конца урока");
+        } else if (next >= 0) {
+            target = clockMinutes(starts[next]);
+            bellStatusText.setText("Перемена · следующий урок №" + (next + 1));
+        } else {
+            bellCountdownText.setText("00:00:00");
+            bellStatusText.setText("Уроки на сегодня закончились");
+            return;
+        }
+        bellCountdownText.setText(countdown(Math.max(0, (target - minute) * 60L - second)));
+    }
+
     private void buildStatsPage() {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -933,7 +1063,8 @@ public class MainActivity extends Activity {
         addNavItem("＋", "Кальк.", "calculator");
         addNavItem("♟", "ИИ-чат", "chat");
         addNavItem("⌁", "Графики", "graphs");
-        addNavItem("▤", "Расписание", "schedule");
+        addNavItem("▤", "Уроки", "schedule");
+        addNavItem("⏱", "Звонки", "bells");
     }
 
     private void addNavItem(String glyph, String label, String page) {
@@ -949,6 +1080,7 @@ public class MainActivity extends Activity {
             if (page.equals("chat")) openChat(null);
             else if (page.equals("tools")) showPage("tools");
             else if (page.equals("schedule")) showPage("schedule");
+            else if (page.equals("bells")) showPage("bells");
             else showPage(page);
         });
         bottomNav.addView(item, new LinearLayout.LayoutParams(0, -1, 1));
