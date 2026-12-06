@@ -13,8 +13,8 @@ export default {
     if (request.method !== "POST") {
       return Response.json({ error: "Используй POST." }, { status: 405, headers: cors });
     }
-    if (!env.GEMINI_API_KEY) {
-      return Response.json({ error: "На сервере не настроен ключ ИИ." }, { status: 503, headers: cors });
+    if (!env.GROQ_API_KEY) {
+      return Response.json({ error: "На сервере не настроен ключ Groq." }, { status: 503, headers: cors });
     }
 
     try {
@@ -39,31 +39,41 @@ export default {
         "Затем реши задачу на русском языке, подробно и по шагам, объясняя каждый переход простыми словами. " +
         "В конце отдельно напиши «Ответ: ...». Если это не математическое задание, скажи об этом.";
 
-      const aiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+      const aiResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-goog-api-key": env.GEMINI_API_KEY,
-          "Api-Revision": "2026-05-20"
+          "Authorization": `Bearer ${env.GROQ_API_KEY}`
         },
         body: JSON.stringify({
-          model: "gemini-4-hydrogen",
-          input: [
-            { type: "text", text: prompt },
-            { type: "image", data: imageBase64, mime_type: mimeType }
-          ]
+          model: "qwen/qwen3.8-27b",
+          messages: [{
+            role: "user",
+            content: [
+              { type: "text", text: prompt },
+              {
+                type: "image_url",
+                image_url: {
+                  url: `data:${mimeType};base64,${imageBase64}`
+                }
+              }
+            ]
+          }],
+          temperature: 0.2,
+          max_completion_tokens: 2048,
+          stream: false
         })
       });
 
       const aiData = await aiResponse.json();
       if (!aiResponse.ok) {
         return Response.json({
-          error: "ИИ не смог обработать фото. Попробуй ещё раз позже.",
+          error: "Groq не смог обработать фото. Попробуй ещё раз позже.",
           providerStatus: aiResponse.status
         }, { status: 502, headers: cors });
       }
 
-      const answer = aiData.output_text;
+      const answer = aiData.choices?.[0]?.message?.content;
       if (typeof answer !== "string" || !answer.trim()) {
         return Response.json({ error: "ИИ не вернул решение. Попробуй сделать фото чётче." }, { status: 502, headers: cors });
       }
