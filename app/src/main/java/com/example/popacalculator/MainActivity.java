@@ -2045,8 +2045,26 @@ public class MainActivity extends Activity {
         private final float density;
         private int cachedWidth = -1, cachedHeight = -1;
         private RadialGradient blueGlow, purpleGlow;
+        private final long animationStart = SystemClock.uptimeMillis();
+        private boolean frameScheduled = false;
+        private final Runnable animationFrame = new Runnable() {
+            @Override public void run() {
+                frameScheduled = false;
+                invalidateSelf();
+            }
+        };
 
         MeshyAtmosphereDrawable(float density) { this.density = density; }
+
+        @Override public boolean setVisible(boolean visible, boolean restart) {
+            if (!visible) {
+                unscheduleSelf(animationFrame);
+                frameScheduled = false;
+            }
+            boolean changed = super.setVisible(visible, restart);
+            if (visible) invalidateSelf();
+            return changed;
+        }
 
         private void prepareGradients(int width, int height) {
             if (width == cachedWidth && height == cachedHeight) return;
@@ -2083,20 +2101,27 @@ public class MainActivity extends Activity {
             for (float y = b.top; y <= b.bottom; y += step) canvas.drawLine(b.left, y, b.right, y, paint);
 
             paint.setStyle(Paint.Style.FILL);
+            float phase = (SystemClock.uptimeMillis() - animationStart) / 1000f;
             for (int i = 0; i < 22; i++) {
-                float x = ((i * 47) % 97) / 97f * w;
-                float y = ((i * 67) % 89) / 89f * h;
+                float baseX = ((i * 47) % 97) / 97f * w;
+                float baseY = ((i * 67) % 89) / 89f * h;
+                float x = baseX + (float)Math.sin(phase * 0.32f + i) * density * (3f + i % 4);
+                float y = baseY + (float)Math.cos(phase * 0.27f + i * 0.7f) * density * (4f + i % 3);
                 paint.setColor(i % 3 == 0 ? 0x6683baff : 0x5570aaff);
                 canvas.drawCircle(x, y, density * (0.8f + (i % 3) * 0.45f), paint);
             }
-            paint.setColor(0x1b5e9cff);
+            paint.setColor(0x245e9cff);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(density);
             canvas.save();
-            canvas.rotate(-18f, w * 0.72f, h * 0.34f);
+            canvas.rotate(-18f + (float)Math.sin(phase * 0.16f) * 5f, w * 0.72f, h * 0.34f);
             canvas.drawOval(w * 0.47f, h * 0.13f, w * 0.99f, h * 0.53f, paint);
             canvas.restore();
             paint.setStyle(Paint.Style.FILL);
+            if (isVisible() && !frameScheduled) {
+                frameScheduled = true;
+                scheduleSelf(animationFrame, SystemClock.uptimeMillis() + 180L);
+            }
         }
 
         @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
