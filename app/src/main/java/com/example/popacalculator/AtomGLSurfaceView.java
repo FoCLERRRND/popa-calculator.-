@@ -27,6 +27,7 @@ public final class AtomGLSurfaceView extends GLSurfaceView {
     public AtomGLSurfaceView(Context context) {
         super(context);
         setEGLContextClientVersion(2);
+        setEGLConfigChooser(8, 8, 8, 8, 16, 0);
         setPreserveEGLContextOnPause(true);
         atomRenderer = new AtomRenderer();
         setRenderer(atomRenderer);
@@ -65,7 +66,7 @@ public final class AtomGLSurfaceView extends GLSurfaceView {
             "uniform mat4 uMvp; uniform mat4 uModel;" +
             "varying vec3 vNormal; varying vec3 vPosition;" +
             "void main(){ vec4 p=uModel*vec4(aPosition,1.0); vPosition=p.xyz;" +
-            "vNormal=mat3(uModel)*aNormal; gl_Position=uMvp*vec4(aPosition,1.0); }";
+            "vNormal=aNormal; gl_Position=uMvp*vec4(aPosition,1.0); }";
         private static final String FRAGMENT =
             "precision mediump float; uniform vec4 uColor; uniform vec3 uLight;" +
             "varying vec3 vNormal; varying vec3 vPosition;" +
@@ -87,7 +88,7 @@ public final class AtomGLSurfaceView extends GLSurfaceView {
         private final float[] mvp = new float[16];
         private final float[] temp = new float[16];
         private final float[] point = new float[4];
-        private volatile float yaw = -18f, pitch = 16f, zoom = 3.25f;
+        private volatile float yaw = -18f, pitch = 16f, zoom = 5.0f;
         private float time = 0f;
         private long lastFrame;
 
@@ -105,10 +106,8 @@ public final class AtomGLSurfaceView extends GLSurfaceView {
         @Override public void onSurfaceCreated(GL10 gl, EGLConfig config) {
             GLES20.glClearColor(0.025f, 0.035f, 0.06f, 1f);
             GLES20.glEnable(GLES20.GL_DEPTH_TEST);
-            GLES20.glEnable(GLES20.GL_CULL_FACE);
-            GLES20.glCullFace(GLES20.GL_BACK);
-            GLES20.glEnable(GLES20.GL_BLEND);
-            GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+            GLES20.glDisable(GLES20.GL_CULL_FACE);
+            GLES20.glDisable(GLES20.GL_BLEND);
             program = createProgram(VERTEX, FRAGMENT);
             aPosition = GLES20.glGetAttribLocation(program, "aPosition");
             aNormal = GLES20.glGetAttribLocation(program, "aNormal");
@@ -125,7 +124,7 @@ public final class AtomGLSurfaceView extends GLSurfaceView {
         @Override public void onSurfaceChanged(GL10 gl, int w, int h) {
             width = w; height = h;
             GLES20.glViewport(0, 0, w, h);
-            Matrix.perspectiveM(projection, 0, 38f, (float)w / Math.max(1, h), 0.1f, 30f);
+            Matrix.perspectiveM(projection, 0, 52f, (float)w / Math.max(1, h), 0.1f, 40f);
         }
 
         @Override public void onDrawFrame(GL10 gl) {
@@ -147,8 +146,7 @@ public final class AtomGLSurfaceView extends GLSurfaceView {
             else if (modelType == 1) drawWaterMolecule();
             else drawCrystalLattice();
 
-            GLES20.glDisable(GLES20.GL_CULL_FACE);
-            GLES20.glEnable(GLES20.GL_CULL_FACE);
+
         }
 
 
