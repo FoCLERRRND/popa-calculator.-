@@ -18,6 +18,10 @@ import android.text.Spanned;
 import android.text.style.ReplacementSpan;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
+import android.graphics.PixelFormat;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -121,7 +125,7 @@ public class MainActivity extends Activity {
     private void build() {
         appRoot = new LinearLayout(this);
         appRoot.setOrientation(LinearLayout.VERTICAL);
-        appRoot.setBackgroundColor(INK);
+        appRoot.setBackground(new MeshyAtmosphereDrawable(dp(42)));
         appRoot.setPadding(dp(12), dp(10), dp(12), dp(6));
         appRoot.setOnApplyWindowInsetsListener((view, insets) -> {
             view.setPadding(dp(12) + insets.getSystemWindowInsetLeft(),
@@ -1940,4 +1944,39 @@ public class MainActivity extends Activity {
             }
         }).start();
     }
+    // Мягкий атмосферный фон в стиле 3D-просмотрщика: глубокий графит,
+    // холодные синие и фиолетовые засветки и едва заметная координатная сетка.
+    private static class MeshyAtmosphereDrawable extends Drawable {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float density;
+        MeshyAtmosphereDrawable(float density) { this.density = density; }
+
+        @Override public void draw(Canvas canvas) {
+            android.graphics.Rect b = getBounds();
+            float w = b.width(), h = b.height();
+            canvas.drawColor(0xff080b12);
+
+            paint.setShader(new RadialGradient(w * 0.82f, h * 0.12f, Math.max(w, h) * 0.72f,
+                new int[]{0x503b5dff, 0x203044a0, 0x00080b12},
+                new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(b, paint);
+
+            paint.setShader(new RadialGradient(w * 0.08f, h * 0.72f, Math.max(w, h) * 0.62f,
+                new int[]{0x403f2d91, 0x18312b70, 0x00080b12},
+                new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(b, paint);
+            paint.setShader(null);
+
+            paint.setColor(0x0d9eb7ff);
+            paint.setStrokeWidth(Math.max(1f, density * 0.45f));
+            float step = density * 42f;
+            for (float x = b.left; x <= b.right; x += step) canvas.drawLine(x, b.top, x, b.bottom, paint);
+            for (float y = b.top; y <= b.bottom; y += step) canvas.drawLine(b.left, y, b.right, y, paint);
+        }
+
+        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
+        @Override public void setColorFilter(android.graphics.ColorFilter colorFilter) { paint.setColorFilter(colorFilter); }
+        @Override public int getOpacity() { return PixelFormat.OPAQUE; }
+    }
+
 }
