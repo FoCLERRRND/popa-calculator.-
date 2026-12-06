@@ -455,98 +455,171 @@ public class MainActivity extends Activity {
         int today = now.get(java.util.Calendar.DAY_OF_WEEK) - 2;
         if (today < 0 || today > 4) today = 0;
         final int day = selectedDay >= 0 ? selectedDay : today;
+        int minuteNow = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE);
+        int currentLesson = -1;
+        int nextLesson = -1;
+        if (day == today) {
+            for (int i = 0; i < bell.length; i++) {
+                String[] parts = bell[i].split("[–-]");
+                String[] startParts = parts[0].split(":");
+                String[] endParts = parts[1].split(":");
+                int start = Integer.parseInt(startParts[0]) * 60 + Integer.parseInt(startParts[1]);
+                int end = Integer.parseInt(endParts[0]) * 60 + Integer.parseInt(endParts[1]);
+                if (minuteNow >= start && minuteNow <= end && i < subjects[day].length
+                    && !subjects[day][i].trim().isEmpty()) currentLesson = i + 1;
+                if (minuteNow < start && nextLesson < 0 && i < subjects[day].length
+                    && !subjects[day][i].trim().isEmpty()) nextLesson = i + 1;
+            }
+        }
 
         ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(false);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(3), dp(5), dp(3), dp(14));
+        body.setPadding(dp(3), dp(5), dp(3), dp(18));
         scroll.addView(body);
         pageContent.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
-        addPageHeader("РАСПИСАНИЕ", "Уроки, кабинеты и звонки");
+        addPageHeader("РАСПИСАНИЕ", "Твоя учебная неделя");
+
+        LinearLayout hero = new LinearLayout(this);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setPadding(dp(15), dp(13), dp(15), dp(13));
+        hero.setBackground(tile(0xff20372b, 16));
+        TextView heroTop = text("♟   ШАХМАТНЫЙ ПЛАНЕР", 11, GOLD, true);
+        TextView heroDay = text(days[day], 21, LIGHT, true);
+        heroDay.setPadding(0, dp(5), 0, dp(3));
+        TextView heroCaption = text(day == today ? "Сегодня · не забудь проверить кабинеты" : "План уроков на выбранный день", 11, 0xffc2cdbf, false);
+        hero.addView(heroTop);
+        hero.addView(heroDay);
+        hero.addView(heroCaption);
+        LinearLayout.LayoutParams heroLp = new LinearLayout.LayoutParams(-1, -2);
+        heroLp.setMargins(0, 0, 0, dp(12));
+        body.addView(hero, heroLp);
 
         LinearLayout tabs = new LinearLayout(this);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
+        String[] shortDays = {"ПН", "ВТ", "СР", "ЧТ", "ПТ"};
         for (int i = 0; i < days.length; i++) {
             final int index = i;
-            TextView tab = text(new String[]{"ПН","ВТ","СР","ЧТ","ПТ"}[i], 12,
-                i == day ? INK : LIGHT, true);
-            tab.setBackground(tile(i == day ? GOLD : DARK, 10));
-            LinearLayout.LayoutParams tabLp = new LinearLayout.LayoutParams(0, dp(42), 1);
-            tabLp.setMargins(dp(2), 0, dp(2), dp(10));
+            LinearLayout tab = new LinearLayout(this);
+            tab.setGravity(Gravity.CENTER);
+            tab.setOrientation(LinearLayout.VERTICAL);
+            tab.setBackground(tile(i == day ? GOLD : 0xff26392f, 11));
+            TextView dayCode = text(shortDays[i], 13, i == day ? INK : LIGHT, true);
+            TextView dot = text(i == today ? "●" : " ", 7, i == day ? INK : GOLD, true);
+            tab.addView(dayCode);
+            tab.addView(dot);
+            LinearLayout.LayoutParams tabLp = new LinearLayout.LayoutParams(0, dp(48), 1);
+            tabLp.setMargins(dp(2), 0, dp(2), dp(13));
             tabs.addView(tab, tabLp);
             tab.setOnClickListener(v -> buildSchedulePage(index));
         }
         body.addView(tabs);
 
-        TextView dayTitle = text(days[day], 17, GOLD, true);
-        dayTitle.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        dayTitle.setPadding(dp(4), dp(2), 0, dp(8));
-        body.addView(dayTitle);
-
-        int minuteNow = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE);
-        int nextLesson = -1;
-        if (day == today) {
-            for (int i = 0; i < bell.length; i++) {
-                String[] parts = bell[i].split("[–-]");
-                String[] hm = parts[0].split(":");
-                int start = Integer.parseInt(hm[0]) * 60 + Integer.parseInt(hm[1]);
-                if (minuteNow < start) { nextLesson = i + 1; break; }
-            }
-        }
-        if (day == today && nextLesson > 0) {
-            TextView next = text("СЛЕДУЮЩИЙ УРОК: №" + nextLesson + " · " + bell[nextLesson - 1], 12, INK, true);
-            next.setBackground(tile(GOLD, 10));
-            next.setPadding(dp(10), dp(10), dp(10), dp(10));
+        if (day == today && currentLesson > 0) {
+            TextView status = text("●  СЕЙЧАС ИДЁТ УРОК №" + currentLesson + "  ·  " + subjects[day][currentLesson - 1],
+                12, INK, true);
+            status.setBackground(tile(0xffb7d7a8, 12));
+            status.setPadding(dp(12), dp(12), dp(12), dp(12));
+            LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(-1, -2);
+            statusLp.setMargins(0, 0, 0, dp(8));
+            body.addView(status, statusLp);
+        } else if (day == today && nextLesson > 0) {
+            TextView next = text("↗  СЛЕДУЮЩИЙ УРОК  ·  №" + nextLesson + "  " + subjects[day][nextLesson - 1],
+                12, INK, true);
+            next.setBackground(tile(GOLD, 12));
+            next.setPadding(dp(12), dp(12), dp(12), dp(12));
             LinearLayout.LayoutParams nextLp = new LinearLayout.LayoutParams(-1, -2);
-            nextLp.setMargins(0, 0, 0, dp(9));
+            nextLp.setMargins(0, 0, 0, dp(8));
             body.addView(next, nextLp);
         } else if (day == today) {
-            TextView finished = text("Уроки на сегодня закончились", 12, 0xffb7c1b9, false);
-            finished.setGravity(Gravity.LEFT);
+            TextView finished = text("✓  Уроки на сегодня закончились", 12, 0xffb7c1b9, false);
+            finished.setPadding(dp(4), dp(5), 0, dp(8));
             body.addView(finished);
         }
+
+        TextView lessonsTitle = text("  УРОКИ ДНЯ", 13, GOLD, true);
+        lessonsTitle.setPadding(0, dp(4), 0, dp(8));
+        body.addView(lessonsTitle);
 
         for (int i = 0; i < subjects[day].length; i++) {
             String subject = subjects[day][i];
             if (subject == null || subject.trim().isEmpty()) continue;
             int lessonNumber = i + 1;
             String room = i < rooms[day].length ? rooms[day][i] : "";
+            boolean active = day == today && currentLesson == lessonNumber;
+            boolean upcoming = day == today && nextLesson == lessonNumber;
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.HORIZONTAL);
             card.setGravity(Gravity.CENTER_VERTICAL);
-            card.setPadding(dp(11), dp(9), dp(10), dp(9));
-            card.setBackground(tile(0xff26392f, 12));
-            TextView number = text(String.valueOf(lessonNumber), 19, GOLD, true);
-            card.addView(number, new LinearLayout.LayoutParams(dp(35), dp(42)));
+            card.setPadding(dp(11), dp(10), dp(10), dp(10));
+            card.setBackground(tile(active ? 0xff355c42 : 0xff26392f, 13));
+
+            TextView number = text(String.format(java.util.Locale.getDefault(), "%02d", lessonNumber),
+                18, active ? 0xffe6f4d8 : GOLD, true);
+            number.setGravity(Gravity.CENTER);
+            number.setBackground(tile(active ? 0xff477451 : DARK, 10));
+            card.addView(number, new LinearLayout.LayoutParams(dp(43), dp(45)));
+
             LinearLayout info = new LinearLayout(this);
             info.setOrientation(LinearLayout.VERTICAL);
-            info.setPadding(dp(8), 0, 0, 0);
+            info.setPadding(dp(11), 0, 0, 0);
             TextView name = text(subject, 14, LIGHT, true);
             name.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
-            TextView detail = text(bell[lessonNumber - 1] + (room.isEmpty() ? "" : "   ·   " +
-                (room.equals("—") ? "кабинет не указан" : (room.startsWith("библиотека") || room.equals("библиотека") ? room : "каб. " + room))), 11, 0xffb7c1b9, false);
-            detail.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+            String roomText = "";
+            if (!room.isEmpty()) {
+                if (room.equals("—")) roomText = "Без кабинета";
+                else if (room.startsWith("библиотека")) roomText = "Библиотека · каб. 23 или 26";
+                else if (room.equals("библиотека")) roomText = "Библиотека";
+                else roomText = "Кабинет " + room;
+            }
+            TextView detail = text(bell[lessonNumber - 1] + (roomText.isEmpty() ? "" : "   ·   " + roomText),
+                11, 0xffb7c1b9, false);
+            detail.setPadding(0, dp(3), 0, 0);
             info.addView(name);
             info.addView(detail);
             card.addView(info, new LinearLayout.LayoutParams(0, -2, 1));
+            if (active || upcoming) {
+                TextView mark = text(active ? "СЕЙЧАС" : "ДАЛЕЕ", 8, active ? 0xffe6f4d8 : GOLD, true);
+                card.addView(mark);
+            }
             LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
             cardLp.setMargins(0, 0, 0, dp(7));
             body.addView(card, cardLp);
         }
 
-        TextView bellsTitle = text("РАСПИСАНИЕ ЗВОНКОВ", 16, GOLD, true);
-        bellsTitle.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        bellsTitle.setPadding(dp(4), dp(13), 0, dp(8));
-        body.addView(bellsTitle);
+        LinearLayout bellsHeader = new LinearLayout(this);
+        bellsHeader.setGravity(Gravity.CENTER_VERTICAL);
+        bellsHeader.setPadding(dp(2), dp(13), dp(2), dp(8));
+        TextView bellsTitle = text("⏱  РАСПИСАНИЕ ЗВОНКОВ", 14, GOLD, true);
+        bellsHeader.addView(bellsTitle, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView bellsNote = text("8 уроков", 10, 0xffb7c1b9, false);
+        bellsHeader.addView(bellsNote);
+        body.addView(bellsHeader);
+
+        LinearLayout bellCard = new LinearLayout(this);
+        bellCard.setOrientation(LinearLayout.VERTICAL);
+        bellCard.setPadding(dp(11), dp(5), dp(11), dp(5));
+        bellCard.setBackground(tile(0xff20372b, 14));
+        body.addView(bellCard);
         for (int i = 0; i < bell.length; i++) {
-            TextView row = text("Урок " + (i + 1) + "     " + bell[i], 12, LIGHT, false);
-            row.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(12), dp(8), dp(12), dp(8));
-            row.setBackground(tile(DARK, 8));
-            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, dp(36));
-            rowLp.setMargins(0, 0, 0, dp(4));
-            body.addView(row, rowLp);
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(3), dp(7), dp(3), dp(7));
+            TextView lesson = text("УРОК " + (i + 1), 11, 0xffc2cdbf, true);
+            TextView time = text(bell[i], 12, LIGHT, true);
+            row.addView(lesson, new LinearLayout.LayoutParams(0, -2, 1));
+            row.addView(time);
+            bellCard.addView(row);
+            if (i < bell.length - 1) {
+                View line = new View(this);
+                line.setBackgroundColor(0xff405447);
+                bellCard.addView(line, new LinearLayout.LayoutParams(-1, dp(1)));
+            }
         }
+        TextView breakInfo = text("Перемены автоматически учтены между звонками.", 10, 0xffaeb9af, false);
+        breakInfo.setPadding(dp(4), dp(8), 0, 0);
+        body.addView(breakInfo);
     }
 
     private void buildStatsPage() {
