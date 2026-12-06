@@ -379,27 +379,49 @@ public class MainActivity extends Activity {
         final AlertDialog dialog = new AlertDialog.Builder(this).create();
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(18), dp(16), dp(18), dp(12));
-        content.setBackground(tile(INK, 20));
+        content.setPadding(dp(20), dp(18), dp(20), dp(16));
+        content.setBackground(tile(0xff111a16, 24));
 
-        TextView heading = text("♜  ЦЕНТР ИНСТРУМЕНТОВ", 17, LIGHT, true);
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView emblem = text("♜", 25, GOLD, true);
+        emblem.setBackground(tile(0xff293a31, 14));
+        top.addView(emblem, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        LinearLayout titles = new LinearLayout(this);
+        titles.setOrientation(LinearLayout.VERTICAL);
+        titles.setPadding(dp(12), 0, 0, 0);
+        TextView heading = text("ИНСТРУМЕНТЫ", 19, LIGHT, true);
         heading.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        content.addView(heading, new LinearLayout.LayoutParams(-1, dp(32)));
-        TextView caption = text("Выбери, чем ПОПА ИИ поможет тебе", 12, 0xffb7aa91, false);
+        TextView caption = text("ТВОЯ УЧЕБНАЯ ПАНЕЛЬ", 10, GOLD, true);
         caption.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams captionLp = new LinearLayout.LayoutParams(-1, dp(25));
-        captionLp.setMargins(0, 0, 0, dp(12));
-        content.addView(caption, captionLp);
+        caption.setLetterSpacing(0.12f);
+        titles.addView(heading);
+        titles.addView(caption);
+        top.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
+        content.addView(top);
+
+        TextView intro = text("Выбери режим — ПОПА ИИ подстроит помощь под задачу.", 12, 0xffb7c1b9, false);
+        intro.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        intro.setPadding(0, dp(14), 0, dp(12));
+        content.addView(intro);
 
         addToolSection(content, "ОБУЧЕНИЕ И ПОМОЩЬ");
-        addToolOption(content, "✓", "Проверка решения", "Найти ошибки и объяснить исправления", () -> startMode("ПРОВЕРКА РЕШЕНИЯ: независимо проверь моё решение, найди ошибки, объясни исправления и покажи правильный ход. Если всё верно, подтверди и обоснуй."), dialog);
-        addToolOption(content, "📐", "Помощник по геометрии", "Дано, найти, формулы и доказательство", () -> startMode("ПОМОЩНИК ПО ГЕОМЕТРИИ: выписывай дано и найти, подбирай теоремы и формулы, объясняй каждый шаг и проверяй единицы измерения."), dialog);
-        addToolOption(content, "🎓", "Режим репетитора", "Объяснять темы простыми шагами", () -> startMode("РЕЖИМ РЕПЕТИТОРА: объясняй простыми словами и небольшими шагами, сначала идею и обозначения, затем пример и короткое закрепление. Не пропускай вычисления."), dialog);
-
-        addToolSection(content, "ИНСТРУМЕНТЫ");
-        addToolOption(content, "📈", "Построить график", "Ввести функцию и посмотреть её график", () -> showGraphDialog(), dialog);
-        addToolOption(content, "🕘", "История вычислений", "Вернуться к предыдущим примерам", () -> showCalculationHistory(), dialog);
-        addToolOption(content, "📊", "Статистика", "Счётчик вычислений и сообщений", () -> showStatistics(), dialog);
+        addToolGridRow(content,
+            new String[]{"✓", "Проверка решения", "Поиск ошибок и разбор", "📐", "Геометрия", "Дано, формулы и доказательства"},
+            new Runnable[]{
+                () -> startMode("ПРОВЕРКА РЕШЕНИЯ: независимо проверь моё решение, найди ошибки, объясни исправления и покажи правильный ход. Если всё верно, подтверди и обоснуй."),
+                () -> startMode("ПОМОЩНИК ПО ГЕОМЕТРИИ: выписывай дано и найти, подбирай теоремы и формулы, объясняй каждый шаг и проверяй единицы измерения.")
+            }, dialog);
+        addToolGridRow(content,
+            new String[]{"🎓", "Репетитор", "Объяснения простыми шагами", "📈", "Графики", "Построение функции от x"},
+            new Runnable[]{
+                () -> startMode("РЕЖИМ РЕПЕТИТОРА: объясняй простыми словами и небольшими шагами, сначала идею и обозначения, затем пример и короткое закрепление. Не пропускай вычисления."),
+                () -> showGraphDialog()
+            }, dialog);
+        addToolSection(content, "МОИ ДАННЫЕ");
+        addToolGridRow(content,
+            new String[]{"◷", "История", "Предыдущие вычисления", "▥", "Статистика", "Счётчик активности"},
+            new Runnable[]{() -> showCalculationHistory(), () -> showStatistics()}, dialog);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(false);
@@ -409,64 +431,72 @@ public class MainActivity extends Activity {
         dialog.setButton(AlertDialog.BUTTON_NEGATIVE, "ЗАКРЫТЬ", (d, w) -> d.dismiss());
         dialog.setOnShowListener(d -> {
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(GOLD);
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setAllCaps(false);
             if (dialog.getWindow() != null) {
-                dialog.getWindow().setBackgroundDrawable(tile(INK, 20));
-                dialog.getWindow().setLayout(getResources().getDisplayMetrics().widthPixels - dp(28), -2);
+                dialog.getWindow().setBackgroundDrawable(tile(0xff111a16, 24));
+                dialog.getWindow().setLayout(getResources().getDisplayMetrics().widthPixels - dp(28),
+                    Math.min(getResources().getDisplayMetrics().heightPixels - dp(100), dp(650)));
             }
         });
         dialog.show();
         if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(tile(INK, 20));
-            dialog.getWindow().setLayout(getResources().getDisplayMetrics().widthPixels - dp(28), -2);
+            dialog.getWindow().setBackgroundDrawable(tile(0xff111a16, 24));
+            dialog.getWindow().setLayout(getResources().getDisplayMetrics().widthPixels - dp(28),
+                Math.min(getResources().getDisplayMetrics().heightPixels - dp(100), dp(650)));
         }
     }
 
     private void addToolSection(LinearLayout parent, String label) {
         TextView section = text(label, 10, GOLD, true);
         section.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        section.setLetterSpacing(0.10f);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(27));
-        lp.setMargins(dp(2), dp(3), 0, dp(5));
+        section.setLetterSpacing(0.13f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(28));
+        lp.setMargins(dp(1), dp(7), 0, dp(7));
         parent.addView(section, lp);
     }
 
-    private void addToolOption(LinearLayout parent, String icon, String title, String subtitle, Runnable action, AlertDialog dialog) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(12), dp(10), dp(12), dp(10));
-        card.setBackground(tile(0xff293a31, 13));
+    private void addToolGridRow(LinearLayout parent, String[] data, Runnable[] actions, AlertDialog dialog) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < 2; i++) {
+            final Runnable action = actions[i];
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setGravity(Gravity.LEFT);
+            card.setPadding(dp(13), dp(13), dp(10), dp(12));
+            card.setBackground(tile(0xff24342c, 16));
 
-        TextView symbol = text(icon, 22, GOLD, true);
-        symbol.setBackground(tile(0xff3a4b3f, 11));
-        card.addView(symbol, new LinearLayout.LayoutParams(dp(46), dp(46)));
+            TextView icon = text(data[i * 3], 24, GOLD, true);
+            icon.setBackground(tile(0xff35483c, 12));
+            LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(43), dp(43));
+            iconLp.setMargins(0, 0, 0, dp(10));
+            card.addView(icon, iconLp);
 
-        LinearLayout labels = new LinearLayout(this);
-        labels.setOrientation(LinearLayout.VERTICAL);
-        labels.setGravity(Gravity.CENTER_VERTICAL);
-        TextView name = text(title, 14, LIGHT, true);
-        name.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        TextView detail = text(subtitle, 11, 0xffb7aa91, false);
-        detail.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        detail.setMaxLines(2);
-        labels.addView(name);
-        LinearLayout.LayoutParams detailLp = new LinearLayout.LayoutParams(-1, -2);
-        detailLp.setMargins(0, dp(3), 0, 0);
-        labels.addView(detail, detailLp);
-        LinearLayout.LayoutParams labelsLp = new LinearLayout.LayoutParams(0, -2, 1);
-        labelsLp.setMargins(dp(12), 0, dp(5), 0);
-        card.addView(labels, labelsLp);
+            TextView name = text(data[i * 3 + 1], 14, LIGHT, true);
+            name.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+            card.addView(name, new LinearLayout.LayoutParams(-1, dp(24)));
 
-        TextView arrow = text("›", 25, 0xffb7aa91, false);
-        card.addView(arrow, new LinearLayout.LayoutParams(dp(20), dp(42)));
-        card.setOnClickListener(v -> {
-            dialog.dismiss();
-            action.run();
-        });
-        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
-        cardLp.setMargins(0, 0, 0, dp(8));
-        parent.addView(card, cardLp);
+            TextView detail = text(data[i * 3 + 2], 11, 0xffb7c1b9, false);
+            detail.setGravity(Gravity.LEFT | Gravity.TOP);
+            detail.setMaxLines(2);
+            LinearLayout.LayoutParams detailLp = new LinearLayout.LayoutParams(-1, dp(34));
+            detailLp.setMargins(0, dp(3), 0, 0);
+            card.addView(detail, detailLp);
+
+            card.setOnClickListener(v -> {
+                dialog.dismiss();
+                action.run();
+            });
+            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(0, dp(132), 1);
+            if (i == 0) cardLp.setMargins(0, 0, dp(6), 0);
+            else cardLp.setMargins(dp(6), 0, 0, 0);
+            row.addView(card, cardLp);
+        }
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
+        rowLp.setMargins(0, 0, 0, dp(5));
+        parent.addView(row, rowLp);
     }
+
     private void startMode(String prompt) {
         openChat(null);
         appendChatMessage("user", prompt);
