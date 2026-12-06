@@ -125,7 +125,7 @@ public class MainActivity extends Activity {
     private void build() {
         appRoot = new LinearLayout(this);
         appRoot.setOrientation(LinearLayout.VERTICAL);
-        appRoot.setBackground(new MeshyAtmosphereDrawable(dp(42)));
+        appRoot.setBackground(new MeshyAtmosphereDrawable(getResources().getDisplayMetrics().density));
         appRoot.setPadding(dp(12), dp(10), dp(12), dp(6));
         appRoot.setOnApplyWindowInsetsListener((view, insets) -> {
             view.setPadding(dp(12) + insets.getSystemWindowInsetLeft(),
