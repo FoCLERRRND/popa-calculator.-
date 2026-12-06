@@ -20,6 +20,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.content.SharedPreferences;
 import android.util.Base64;
 import org.json.JSONObject;
 import org.json.JSONArray;
@@ -38,6 +39,8 @@ public class MainActivity extends Activity {
     private TextView display, expression;
     private String current = "0", operator = "", stored = "";
     private boolean fresh = true, scientific = false;
+    private SharedPreferences prefs;
+    private final ArrayList<String> calculationHistory = new ArrayList<>();
     private LinearLayout keys;
     private Uri selectedPhoto;
     private Uri cameraPhotoUri;
@@ -58,6 +61,8 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         getWindow().setStatusBarColor(INK);
         getWindow().setNavigationBarColor(INK);
+        prefs = getSharedPreferences("popa_data", MODE_PRIVATE);
+        loadSavedData();
         build();
     }
 
@@ -115,6 +120,11 @@ public class MainActivity extends Activity {
         photoLp.setMargins(0, dp(8), 0, dp(8));
         root.addView(photo, photoLp);
 
+        TextView tools = text("♜  ИНСТРУМЕНТЫ И РЕЖИМЫ", 13, LIGHT, true);
+        tools.setBackground(tile(DARK, 8)); tools.setOnClickListener(v -> showTools());
+        LinearLayout.LayoutParams toolsLp = new LinearLayout.LayoutParams(-1, dp(40));
+        toolsLp.setMargins(0, 0, 0, dp(7)); root.addView(tools, toolsLp);
+
         TextView chat = text("♙  ТЕКСТОВЫЙ ЧАТ С ИИ", 14, LIGHT, true);
         chat.setBackground(tile(DARK, 8));
         chat.setOnClickListener(v -> openChat(null));
@@ -144,8 +154,11 @@ public class MainActivity extends Activity {
         keys.removeAllViews();
         if (scientific) {
             addRow(new String[]{"sin","cos","tan","√"});
-            addRow(new String[]{"ln","log","x²","π"});
-            addRow(new String[]{"(",")","^","÷"});
+            addRow(new String[]{"asin","acos","atan","∛"});
+            addRow(new String[]{"ln","log","10ˣ","e"});
+            addRow(new String[]{"x²","x³","1/x","|x|"});
+            addRow(new String[]{"!","π","(",")"});
+            addRow(new String[]{"^","÷","%","AC"});
         }
         addRow(new String[]{"AC","+/-","%","÷"});
         addRow(new String[]{"7","8","9","×"});
@@ -159,7 +172,7 @@ public class MainActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         for (String s : labels) {
             TextView key = text(s, s.length() > 2 ? 16 : 23, LIGHT, true);
-            boolean function = s.matches("AC|\\+/-|%|sin|cos|tan|√|ln|log|x²|π|\\(|\\)");
+            boolean function = !s.matches("[0-9.]") && !s.matches("[÷×−+=]") && !s.equals("^");
             boolean operation = s.matches("[÷×−+=]") || s.equals("^");
             int color = operation ? GOLD : (function ? LIGHT : DARK);
             key.setTextColor(function ? INK : (operation ? INK : LIGHT));
@@ -193,6 +206,21 @@ public class MainActivity extends Activity {
                 current = fmt(val() / 100); fresh = true;
             } else if (s.equals("π")) {
                 current = fmt(Math.PI); fresh = true;
+            } else if (s.equals("e")) {
+                current = fmt(Math.E); fresh = true;
+            } else if (s.equals("∛")) {
+                current = fmt(Math.cbrt(val())); fresh = true;
+            } else if (s.equals("x³")) {
+                current = fmt(val() * val() * val()); fresh = true;
+            } else if (s.equals("1/x")) {
+                current = fmt(1.0 / val()); fresh = true;
+            } else if (s.equals("|x|")) {
+                current = fmt(Math.abs(val())); fresh = true;
+            } else if (s.equals("!")) {
+                double n = val(); if (n < 0 || n > 170 || n != Math.floor(n)) throw new Exception("Факториал доступен для целых чисел от 0 до 170.");
+                double f = 1; for (int i = 2; i <= (int)n; i++) f *= i; current = fmt(f); fresh = true;
+            } else if (s.equals("10ˣ")) {
+                current = fmt(Math.pow(10, val())); fresh = true;
             } else if (s.equals("√")) {
                 current = fmt(Math.sqrt(val())); fresh = true;
             } else if (s.equals("x²")) {
@@ -203,6 +231,12 @@ public class MainActivity extends Activity {
                 current = fmt(Math.cos(Math.toRadians(val()))); fresh = true;
             } else if (s.equals("tan")) {
                 current = fmt(Math.tan(Math.toRadians(val()))); fresh = true;
+            } else if (s.equals("asin")) {
+                current = fmt(Math.toDegrees(Math.asin(val()))); fresh = true;
+            } else if (s.equals("acos")) {
+                current = fmt(Math.toDegrees(Math.acos(val()))); fresh = true;
+            } else if (s.equals("atan")) {
+                current = fmt(Math.toDegrees(Math.atan(val()))); fresh = true;
             } else if (s.equals("ln")) {
                 current = fmt(Math.log(val())); fresh = true;
             } else if (s.equals("log")) {
@@ -217,7 +251,9 @@ public class MainActivity extends Activity {
                         case "÷": r = a / b; break;
                         case "^": r = Math.pow(a, b); break;
                     }
+                    String completed = stored + " " + operator + " " + current + " = " + fmt(r);
                     current = fmt(r); operator = ""; stored = ""; fresh = true;
+                    rememberCalculation(completed);
                 }
             } else if (s.matches("[+−×÷^]")) {
                 stored = current; operator = s; fresh = true;
@@ -309,8 +345,91 @@ public class MainActivity extends Activity {
             item.put("role", role);
             item.put("content", content);
             chatHistory.add(item);
+            saveChatHistory();
             while (chatHistory.size() > 12) chatHistory.remove(0);
         } catch (Exception ignored) { }
+    }
+
+    private void loadSavedData() {
+        try {
+            JSONArray saved = new JSONArray(prefs.getString("chat_history", "[]"));
+            for (int i=0;i<saved.length();i++) chatHistory.add(saved.getJSONObject(i));
+            JSONArray calcs = new JSONArray(prefs.getString("calc_history", "[]"));
+            for (int i=0;i<calcs.length();i++) calculationHistory.add(calcs.getString(i));
+        } catch(Exception ignored) {}
+    }
+    private void saveChatHistory() { prefs.edit().putString("chat_history", new JSONArray(chatHistory).toString()).apply(); }
+    private void rememberCalculation(String line) {
+        calculationHistory.add(0,line);
+        while(calculationHistory.size()>100) calculationHistory.remove(calculationHistory.size()-1);
+        prefs.edit().putString("calc_history",new JSONArray(calculationHistory).toString()).apply();
+    }
+    private void showTools() {
+        String[] options={"✓ Проверить моё решение","📐 Помощник по геометрии","🎓 Режим репетитора","📈 Построить график","🕘 История вычислений","📊 Статистика"};
+        new AlertDialog.Builder(this).setTitle("Инструменты ПОПА").setItems(options,(d,w)->{
+            if(w==0) openChat("РЕЖИМ ПРОВЕРКИ. Независимо проверь присланное решение, найди ошибки, объясни исправления и покажи правильное решение. Если всё верно, подтверди и обоснуй.");
+            else if(w==1) openChat("ПОМОЩНИК ПО ГЕОМЕТРИИ. Выписывай дано и найти, подбирай теоремы и формулы, объясняй каждый шаг и проверяй единицы измерения.");
+            else if(w==2) openChat("РЕЖИМ РЕПЕТИТОРА. Объясняй простыми словами и небольшими шагами: идея, обозначения, пример, затем короткое закрепление. Не пропускай вычисления.");
+            else if(w==3) showGraphDialog(); else if(w==4) showCalculationHistory(); else showStatistics();
+        }).show();
+    }
+    private void showCalculationHistory() {
+        if(calculationHistory.isEmpty()){new AlertDialog.Builder(this).setTitle("История").setMessage("Пока нет сохранённых вычислений.").setPositiveButton("ОК",null).show();return;}
+        String[] items=calculationHistory.toArray(new String[0]);
+        new AlertDialog.Builder(this).setTitle("История вычислений").setItems(items,(d,w)->{
+            String v=items[w];int eq=v.lastIndexOf(" = ");if(eq>=0){current=v.substring(eq+3);fresh=true;show();}
+        }).setNeutralButton("Очистить",(d,w)->{calculationHistory.clear();prefs.edit().remove("calc_history").apply();}).setNegativeButton("Закрыть",null).show();
+    }
+    private void showStatistics() {
+        String msg="Вычислений: "+calculationHistory.size()+"\nСообщений чата: "+chatHistory.size()+"\nНаучный режим: "+(scientific?"включён":"выключен");
+        new AlertDialog.Builder(this).setTitle("Статистика").setMessage(msg).setPositiveButton("ОК",null).show();
+    }
+    private void showGraphDialog() {
+        EditText input=new EditText(this);input.setSingleLine(true);input.setTextColor(LIGHT);input.setHintTextColor(0xffb7aa91);
+        input.setHint("Например: x^2 или sin(x)");input.setText("x^2");input.setPadding(dp(12),dp(10),dp(12),dp(10));input.setBackground(tile(DARK,8));
+        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(16),dp(12),dp(16),dp(8));
+        TextView note=text("Функция от x. Поддерживаются +, −, ×, ÷, степени, скобки, sin, cos, tan, √, ln и log.",13,LIGHT,false);note.setGravity(Gravity.LEFT);
+        box.addView(note);box.addView(input);
+        new AlertDialog.Builder(this).setTitle("График функции").setView(box).setPositiveButton("Построить",(d,w)->showGraph(input.getText().toString().trim())).setNegativeButton("Отмена",null).show();
+    }
+    private void showGraph(String formula) {
+        final GraphView graph=new GraphView(this,formula);
+        new AlertDialog.Builder(this).setTitle("y = "+formula).setView(graph).setPositiveButton("Закрыть",null).show();
+    }
+    private class GraphView extends View {
+        final String formula; final Paint paint=new Paint(3);
+        GraphView(Activity a,String f){super(a);formula=f;setBackgroundColor(0xfff5f0e5);}
+        @Override protected void onDraw(Canvas c){
+            super.onDraw(c);float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;float cx=w/2,cy=h/2,scale=Math.min(w,h)/12f;
+            paint.setColor(0xffd9d2c4);paint.setStrokeWidth(1);
+            for(int i=-5;i<=5;i++){c.drawLine(cx+i*scale,0,cx+i*scale,h,paint);c.drawLine(0,cy+i*scale,w,cy+i*scale,paint);}
+            paint.setColor(0xff34483d);paint.setStrokeWidth(3);c.drawLine(0,cy,w,cy,paint);c.drawLine(cx,0,cx,h,paint);
+            paint.setTextSize(dp(11));c.drawText("x",w-18,cy-8,paint);c.drawText("y",cx+8,16,paint);
+            paint.setColor(0xffb17b25);paint.setStrokeWidth(dp(2));android.graphics.Path path=new android.graphics.Path();boolean started=false;
+            for(int px=0;px<w;px+=2){double x=(px-cx)/scale;try{double y=new ExpressionParser(formula,x).parse();float py=cy-(float)y*scale;
+                if(Double.isNaN(y)||Double.isInfinite(y)||Math.abs(py)>h*4){started=false;continue;}
+                if(!started){path.moveTo(px,py);started=true;}else path.lineTo(px,py);
+            }catch(Exception e){started=false;}}
+            c.drawPath(path,paint);
+        }
+    }
+    private static class ExpressionParser {
+        final String s;final double x;int pos=0;
+        ExpressionParser(String s,double x){this.s=s.replace("×","*").replace("÷","/").replace("−","-");this.x=x;}
+        double parse(){double v=expr();skip();if(pos<s.length())throw new IllegalArgumentException();return v;}
+        void skip(){while(pos<s.length()&&Character.isWhitespace(s.charAt(pos)))pos++;}
+        boolean eat(char c){skip();if(pos<s.length()&&s.charAt(pos)==c){pos++;return true;}return false;}
+        double expr(){double v=term();while(true){if(eat('+'))v+=term();else if(eat('-'))v-=term();else return v;}}
+        double term(){double v=power();while(true){if(eat('*'))v*=power();else if(eat('/'))v/=power();else return v;}}
+        double power(){double v=unary();if(eat('^'))v=Math.pow(v,power());return v;}
+        double unary(){if(eat('+'))return unary();if(eat('-'))return -unary();return atom();}
+        double atom(){skip();if(eat('(')){double v=expr();if(!eat(')'))throw new IllegalArgumentException();return v;}
+            if(pos>=s.length())throw new IllegalArgumentException();if(s.charAt(pos)=='x'||s.charAt(pos)=='X'){pos++;return x;}
+            if(Character.isLetter(s.charAt(pos))){int st=pos;while(pos<s.length()&&Character.isLetter(s.charAt(pos)))pos++;String fn=s.substring(st,pos).toLowerCase();double a=atom();
+                if(fn.equals("sin"))return Math.sin(Math.toRadians(a));if(fn.equals("cos"))return Math.cos(Math.toRadians(a));if(fn.equals("tan"))return Math.tan(Math.toRadians(a));
+                if(fn.equals("sqrt"))return Math.sqrt(a);if(fn.equals("ln"))return Math.log(a);if(fn.equals("log"))return Math.log10(a);throw new IllegalArgumentException();}
+            int st=pos;while(pos<s.length()&&(Character.isDigit(s.charAt(pos))||s.charAt(pos)=='.'))pos++;if(st==pos)throw new IllegalArgumentException();return Double.parseDouble(s.substring(st,pos));
+        }
     }
 
     private void openChat(String initialAnswer) {
