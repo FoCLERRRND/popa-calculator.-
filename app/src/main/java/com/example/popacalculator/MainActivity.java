@@ -72,7 +72,7 @@ public class MainActivity extends Activity {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private static final int LIGHT = 0xfff4f4f4;
     private static final int DARK = 0xff242424;
-    private static final int GOLD = 0xffc4c4c4;
+    private static final int GOLD = 0xff83AFFF;
     private static final int INK = 0xff101010;
     private JSONArray adminUsersData = new JSONArray();
     private Dialog adminProgressDialog;
@@ -344,7 +344,7 @@ public class MainActivity extends Activity {
         header.setPadding(dp(4), dp(5), dp(4), dp(12));
         TextView t = text(title, 23, LIGHT, true);
         t.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        TextView sub = text(subtitle, 12, 0xffb7aa91, false);
+        TextView sub = text(subtitle, 12, 0xff8e9db2, false);
         sub.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
         header.addView(t);
         header.addView(sub);
@@ -362,7 +362,7 @@ public class MainActivity extends Activity {
         TextView name = text(title, 15, LIGHT, true);
         name.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
         card.addView(name);
-        TextView desc = text(detail, 11, 0xffb7c1b9, false);
+        TextView desc = text(detail, 11, 0xffaebdd0, false);
         desc.setGravity(Gravity.LEFT | Gravity.TOP);
         desc.setMaxLines(2);
         LinearLayout.LayoutParams descLp = new LinearLayout.LayoutParams(-1, dp(32));
@@ -395,7 +395,7 @@ public class MainActivity extends Activity {
         labels.addView(name); labels.addView(tagline);
         brand.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
         TextView profile = text("◉", 22, GOLD, true);
-        profile.setBackground(tile(0xff304638, 13));
+        profile.setBackground(tile(0xff243650, 13));
         profile.setOnClickListener(v -> showPage("account"));
         brand.addView(profile, new LinearLayout.LayoutParams(dp(48), dp(48)));
         body.addView(brand);
@@ -404,7 +404,7 @@ public class MainActivity extends Activity {
         welcome.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
         welcome.setPadding(dp(2), dp(22), dp(2), dp(5));
         body.addView(welcome);
-        TextView hint = text("Выбери направление", 12, 0xffb7c1b9, false);
+        TextView hint = text("Выбери направление", 12, 0xffaebdd0, false);
         hint.setGravity(Gravity.LEFT);
         hint.setPadding(dp(2), 0, 0, dp(12));
         body.addView(hint);
@@ -428,7 +428,7 @@ public class MainActivity extends Activity {
         body.addView(more, moreLp);
         more.setOnClickListener(v -> showPage("more"));
 
-        TextView footer = text("ТВОЯ МАТЕМАТИКА. ТВОИ ПРАВИЛА.", 10, 0xff8e9b90, true);
+        TextView footer = text("ТВОЯ МАТЕМАТИКА. ТВОИ ПРАВИЛА.", 10, 0xff8e9db2, true);
         footer.setPadding(0, dp(12), 0, dp(8));
         body.addView(footer);
     }
@@ -477,12 +477,12 @@ public class MainActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(13), dp(12), dp(8), dp(9));
-        card.setBackground(tile(0xff26392f, 16));
+        card.setBackground(tile(0xff1b2638, 16));
         TextView glyph = text(icon, 23, GOLD, true); glyph.setGravity(Gravity.LEFT);
         card.addView(glyph, new LinearLayout.LayoutParams(-1, dp(34)));
         TextView label = text(title, 13, LIGHT, true); label.setGravity(Gravity.LEFT);
         card.addView(label);
-        TextView sub = text(detail, 10, 0xffb7c1b9, false); sub.setGravity(Gravity.LEFT);
+        TextView sub = text(detail, 10, 0xffaebdd0, false); sub.setGravity(Gravity.LEFT);
         sub.setMaxLines(2);
         card.addView(sub, new LinearLayout.LayoutParams(-1, dp(29)));
         card.setOnClickListener(v -> action.run());
@@ -500,19 +500,19 @@ public class MainActivity extends Activity {
         pageContent.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
         addPageHeader("ТВОЙ ПРОФИЛЬ", "Аккаунт ПОПА");
         TextView avatar = text("◉", 42, GOLD, true);
-        avatar.setBackground(tile(0xff304638, 22));
+        avatar.setBackground(tile(0xff243650, 22));
         LinearLayout.LayoutParams avatarLp = new LinearLayout.LayoutParams(dp(86), dp(86));
         avatarLp.gravity = Gravity.CENTER_HORIZONTAL;
         avatarLp.setMargins(0, dp(18), 0, dp(12));
         box.addView(avatar, avatarLp);
         TextView name = text(accountName.isEmpty() ? "Пользователь" : accountName, 23, LIGHT, true);
         box.addView(name);
-        TextView login = text("@" + accountUsername, 13, 0xffb7aa91, false);
+        TextView login = text("@" + accountUsername, 13, 0xff8e9db2, false);
         box.addView(login);
-        TextView privacy = text("В аккаунте хранится только имя и логин. Пароль не отображается и хранится на сервере в защищённом виде.", 12, 0xffb7c1b9, false);
+        TextView privacy = text("В аккаунте хранится только имя и логин. Пароль не отображается и хранится на сервере в защищённом виде.", 12, 0xffaebdd0, false);
         privacy.setGravity(Gravity.LEFT);
         privacy.setPadding(dp(12), dp(12), dp(12), dp(12));
-        privacy.setBackground(tile(0xff26392f, 12));
+        privacy.setBackground(tile(0xff1b2638, 12));
         LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(-1, -2);
         infoLp.setMargins(0, dp(18), 0, dp(12));
         box.addView(privacy, infoLp);
@@ -632,7 +632,7 @@ public class MainActivity extends Activity {
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         TextView logo = text("∑", 54, GOLD, true);
-        logo.setBackground(tile(0xff304638, 24));
+        logo.setBackground(tile(0xff243650, 24));
         LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(dp(100), dp(100));
         logoLp.gravity = Gravity.CENTER_HORIZONTAL;
         logoLp.setMargins(0, dp(26), 0, dp(16));
@@ -659,7 +659,7 @@ public class MainActivity extends Activity {
         TextView toggle = text(register ? "Уже есть аккаунт? Войти" : "Нет аккаунта? Зарегистрироваться", 13, LIGHT, true);
         toggle.setOnClickListener(v -> showAuthScreen(!registerMode));
         content.addView(toggle);
-        TextView note = text("Используй только имя или никнейм. Не указывай фамилию, адрес или другие личные данные.", 11, 0xffb7c1b9, false);
+        TextView note = text("Используй только имя или никнейм. Не указывай фамилию, адрес или другие личные данные.", 11, 0xffaebdd0, false);
         note.setPadding(dp(8), dp(20), dp(8), dp(8));
         content.addView(note);
         setContentView(root);
@@ -670,11 +670,11 @@ public class MainActivity extends Activity {
         field.setSingleLine(true);
         field.setTextSize(15);
         field.setTextColor(LIGHT);
-        field.setHintTextColor(0xffb7aa91);
+        field.setHintTextColor(0xff8e9db2);
         field.setHint(hint);
         field.setInputType(inputType);
         field.setPadding(dp(14), dp(10), dp(14), dp(10));
-        field.setBackground(tile(0xff26392f, 12));
+        field.setBackground(tile(0xff1b2638, 12));
         return field;
     }
 
@@ -725,7 +725,7 @@ public class MainActivity extends Activity {
                 String error = e.getMessage() == null ? "Не удалось выполнить запрос." : e.getMessage();
                 mainHandler.post(() -> {
                     progress.dismiss();
-                    new AlertDialog.Builder(this).setTitle("Не получилось").setMessage(error).setPositiveButton("ОК", null).show();
+                    new AlertDialog.Builder(this, R.style.PopaDialogTheme).setTitle("Не получилось").setMessage(error).setPositiveButton("ОК", null).show();
                 });
             }
         }).start();
@@ -785,14 +785,14 @@ public class MainActivity extends Activity {
         photoLp.setMargins(0, dp(5), 0, dp(6));
         body.addView(photo, photoLp);
 
-        expression = text("", 15, 0xffc7bda9, false);
+        expression = text("", 15, 0xffc1cde0, false);
         expression.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         body.addView(expression, new LinearLayout.LayoutParams(-1, dp(28)));
         display = text(current, 43, LIGHT, true);
         display.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         display.setSingleLine(true);
         body.addView(display, new LinearLayout.LayoutParams(-1, dp(72)));
-        TextView motto = text("SCIENTIFIC CALCULATOR", 10, 0xffb7aa91, true);
+        TextView motto = text("SCIENTIFIC CALCULATOR", 10, 0xff8e9db2, true);
         body.addView(motto, new LinearLayout.LayoutParams(-1, dp(22)));
         keys = new LinearLayout(this);
         keys.setOrientation(LinearLayout.VERTICAL);
@@ -812,7 +812,7 @@ public class MainActivity extends Activity {
         LinearLayout heading = new LinearLayout(this);
         heading.setGravity(Gravity.CENTER_VERTICAL);
         TextView icon = text("✦", 25, GOLD, true);
-        icon.setBackground(tile(0xff304638, 12));
+        icon.setBackground(tile(0xff243650, 12));
         heading.addView(icon, new LinearLayout.LayoutParams(dp(44), dp(44)));
         LinearLayout names = new LinearLayout(this);
         names.setOrientation(LinearLayout.VERTICAL);
@@ -852,7 +852,7 @@ public class MainActivity extends Activity {
         composer.setGravity(Gravity.CENTER_VERTICAL);
         chatInput = new EditText(this);
         chatInput.setTextColor(LIGHT);
-        chatInput.setHintTextColor(0xffb7aa91);
+        chatInput.setHintTextColor(0xff8e9db2);
         chatInput.setHint("Напиши сообщение...");
         chatInput.setTextSize(15);
         chatInput.setPadding(dp(12), dp(8), dp(12), dp(8));
@@ -880,12 +880,12 @@ public class MainActivity extends Activity {
     private void buildGraphPage() {
         LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(dp(3),dp(5),dp(3),dp(5));pageContent.addView(box,new LinearLayout.LayoutParams(-1,-1));
         addPageHeader("ГРАФИКИ","Несколько функций · масштаб · таблица значений");
-        EditText input=new EditText(this);input.setText("x^2; sin(x); 2*x+1");input.setHint("Функции через точку с запятой");input.setSingleLine(false);input.setTextColor(LIGHT);input.setHintTextColor(0xffb7aa91);input.setPadding(dp(12),dp(8),dp(12),dp(8));input.setBackground(tile(DARK,10));box.addView(input,new LinearLayout.LayoutParams(-1,dp(54)));
+        EditText input=new EditText(this);input.setText("x^2; sin(x); 2*x+1");input.setHint("Функции через точку с запятой");input.setSingleLine(false);input.setTextColor(LIGHT);input.setHintTextColor(0xff8e9db2);input.setPadding(dp(12),dp(8),dp(12),dp(8));input.setBackground(tile(DARK,10));box.addView(input,new LinearLayout.LayoutParams(-1,dp(54)));
         GraphView graph=new GraphView(this,"x^2;sin(x);2*x+1");LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(-1,0,1);gp.setMargins(0,dp(8),0,dp(6));box.addView(graph,gp);
         LinearLayout controls=new LinearLayout(this);controls.setOrientation(0);
         TextView draw=text("ПОСТРОИТЬ",11,INK,true);draw.setBackground(tile(GOLD,9));TextView minus=text("− МАСШТАБ",11,LIGHT,true);minus.setBackground(tile(DARK,9));TextView plus=text("+ МАСШТАБ",11,LIGHT,true);plus.setBackground(tile(DARK,9));
         for(TextView t:new TextView[]{draw,minus,plus}){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(42),1);lp.setMargins(dp(2),0,dp(2),0);controls.addView(t,lp);}
-        box.addView(controls);TextView table=text("Таблица значений появится после построения.",11,0xffc7bda9,false);table.setGravity(Gravity.LEFT);table.setPadding(dp(3),dp(7),dp(3),dp(3));box.addView(table);
+        box.addView(controls);TextView table=text("Таблица значений появится после построения.",11,0xffc1cde0,false);table.setGravity(Gravity.LEFT);table.setPadding(dp(3),dp(7),dp(3),dp(3));box.addView(table);
         draw.setOnClickListener(v->{String f=input.getText().toString().trim();if(f.isEmpty()){input.setError("Введи хотя бы одну функцию");return;}graph.setFormula(f);graph.invalidate();StringBuilder values=new StringBuilder("ТАБЛИЦА ЗНАЧЕНИЙ\n");for(int x=-3;x<=3;x++){values.append("x=").append(x);for(String part:f.split("[;\\n]")){String expr=part.trim();if(expr.isEmpty())continue;try{values.append("  |  ").append(expr).append(": ").append(fmt(new ExpressionParser(expr,x).parse()));}catch(Exception e){values.append("  |  ошибка");}}values.append("\n");}table.setText(values.toString());});
         plus.setOnClickListener(v->{graph.zoom=Math.min(4f,graph.zoom*1.25f);graph.invalidate();});minus.setOnClickListener(v->{graph.zoom=Math.max(.35f,graph.zoom/1.25f);graph.invalidate();});
     }
@@ -935,7 +935,7 @@ public class MainActivity extends Activity {
         section.setPadding(dp(2), dp(16), 0, dp(8));
         body.addView(section);
         if (calculationHistory.isEmpty()) {
-            TextView empty = text("Здесь появятся твои вычисления.", 14, 0xffb7c1b9, false);
+            TextView empty = text("Здесь появятся твои вычисления.", 14, 0xffaebdd0, false);
             empty.setGravity(Gravity.LEFT);
             body.addView(empty);
         } else {
@@ -943,7 +943,7 @@ public class MainActivity extends Activity {
                 TextView item = text(line, 14, LIGHT, false);
                 item.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
                 item.setPadding(dp(13), dp(9), dp(13), dp(9));
-                item.setBackground(tile(0xff26392f, 12));
+                item.setBackground(tile(0xff1b2638, 12));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
                 lp.setMargins(0, 0, 0, dp(6));
                 body.addView(item, lp);
@@ -1026,7 +1026,7 @@ public class MainActivity extends Activity {
         LinearLayout hero = new LinearLayout(this);
         hero.setOrientation(LinearLayout.VERTICAL);
         hero.setPadding(dp(15), dp(13), dp(15), dp(13));
-        hero.setBackground(tile(0xff20372b, 16));
+        hero.setBackground(tile(0xff1c2a42, 16));
         TextView heroTop = text("РАСПИСАНИЕ УРОКОВ", 11, GOLD, true);
         TextView heroDay = text(days[day], 21, LIGHT, true);
         heroDay.setPadding(0, dp(5), 0, dp(3));
@@ -1046,7 +1046,7 @@ public class MainActivity extends Activity {
             LinearLayout tab = new LinearLayout(this);
             tab.setGravity(Gravity.CENTER);
             tab.setOrientation(LinearLayout.VERTICAL);
-            tab.setBackground(tile(i == day ? GOLD : 0xff26392f, 11));
+            tab.setBackground(tile(i == day ? GOLD : 0xff1b2638, 11));
             TextView dayCode = text(shortDays[i], 13, i == day ? INK : LIGHT, true);
             TextView dot = text(i == today ? "●" : " ", 7, i == day ? INK : GOLD, true);
             tab.addView(dayCode);
@@ -1061,7 +1061,7 @@ public class MainActivity extends Activity {
         if (day == today && currentLesson > 0) {
             TextView status = text("●  СЕЙЧАС ИДЁТ УРОК №" + currentLesson + "  ·  " + subjects[day][currentLesson - 1],
                 12, INK, true);
-            status.setBackground(tile(0xffb7d7a8, 12));
+            status.setBackground(tile(0xff83afff, 12));
             status.setPadding(dp(12), dp(12), dp(12), dp(12));
             LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(-1, -2);
             statusLp.setMargins(0, 0, 0, dp(8));
@@ -1075,7 +1075,7 @@ public class MainActivity extends Activity {
             nextLp.setMargins(0, 0, 0, dp(8));
             body.addView(next, nextLp);
         } else if (day == today) {
-            TextView finished = text("✓  Уроки на сегодня закончились", 12, 0xffb7c1b9, false);
+            TextView finished = text("✓  Уроки на сегодня закончились", 12, 0xffaebdd0, false);
             finished.setPadding(dp(4), dp(5), 0, dp(8));
             body.addView(finished);
         }
@@ -1095,12 +1095,12 @@ public class MainActivity extends Activity {
             card.setOrientation(LinearLayout.HORIZONTAL);
             card.setGravity(Gravity.CENTER_VERTICAL);
             card.setPadding(dp(11), dp(10), dp(10), dp(10));
-            card.setBackground(tile(active ? 0xff355c42 : 0xff26392f, 13));
+            card.setBackground(tile(active ? 0xff263c5a : 0xff1b2638, 13));
 
             TextView number = text(String.format(java.util.Locale.getDefault(), "%02d", lessonNumber),
-                18, active ? 0xffe6f4d8 : GOLD, true);
+                18, active ? 0xffe6efff : GOLD, true);
             number.setGravity(Gravity.CENTER);
-            number.setBackground(tile(active ? 0xff477451 : DARK, 10));
+            number.setBackground(tile(active ? 0xff3a5c8a : DARK, 10));
             card.addView(number, new LinearLayout.LayoutParams(dp(43), dp(45)));
 
             LinearLayout info = new LinearLayout(this);
@@ -1116,13 +1116,13 @@ public class MainActivity extends Activity {
                 else roomText = "Кабинет " + room;
             }
             TextView detail = text(bell[lessonNumber - 1] + (roomText.isEmpty() ? "" : "   ·   " + roomText),
-                11, 0xffb7c1b9, false);
+                11, 0xffaebdd0, false);
             detail.setPadding(0, dp(3), 0, 0);
             info.addView(name);
             info.addView(detail);
             card.addView(info, new LinearLayout.LayoutParams(0, -2, 1));
             if (active || upcoming) {
-                TextView mark = text(active ? "СЕЙЧАС" : "ДАЛЕЕ", 8, active ? 0xffe6f4d8 : GOLD, true);
+                TextView mark = text(active ? "СЕЙЧАС" : "ДАЛЕЕ", 8, active ? 0xffe6efff : GOLD, true);
                 card.addView(mark);
             }
             LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
@@ -1135,14 +1135,14 @@ public class MainActivity extends Activity {
         bellsHeader.setPadding(dp(2), dp(13), dp(2), dp(8));
         TextView bellsTitle = text("⏱  РАСПИСАНИЕ ЗВОНКОВ", 14, GOLD, true);
         bellsHeader.addView(bellsTitle, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView bellsNote = text("8 уроков", 10, 0xffb7c1b9, false);
+        TextView bellsNote = text("8 уроков", 10, 0xffaebdd0, false);
         bellsHeader.addView(bellsNote);
         body.addView(bellsHeader);
 
         LinearLayout bellCard = new LinearLayout(this);
         bellCard.setOrientation(LinearLayout.VERTICAL);
         bellCard.setPadding(dp(11), dp(5), dp(11), dp(5));
-        bellCard.setBackground(tile(0xff20372b, 14));
+        bellCard.setBackground(tile(0xff1c2a42, 14));
         body.addView(bellCard);
         for (int i = 0; i < bell.length; i++) {
             LinearLayout row = new LinearLayout(this);
@@ -1155,11 +1155,11 @@ public class MainActivity extends Activity {
             bellCard.addView(row);
             if (i < bell.length - 1) {
                 View line = new View(this);
-                line.setBackgroundColor(0xff405447);
+                line.setBackgroundColor(0xff40516d);
                 bellCard.addView(line, new LinearLayout.LayoutParams(-1, dp(1)));
             }
         }
-        TextView breakInfo = text("Перемены автоматически учтены между звонками.", 10, 0xffaeb9af, false);
+        TextView breakInfo = text("Перемены автоматически учтены между звонками.", 10, 0xffaebdd0, false);
         breakInfo.setPadding(dp(4), dp(8), 0, 0);
         body.addView(breakInfo);
     }
@@ -1174,7 +1174,7 @@ public class MainActivity extends Activity {
         hero.setOrientation(LinearLayout.VERTICAL);
         hero.setGravity(Gravity.CENTER);
         hero.setPadding(dp(16), dp(18), dp(16), dp(18));
-        hero.setBackground(tile(0xff20372b, 17));
+        hero.setBackground(tile(0xff1c2a42, 17));
         hero.addView(text("ДО БЛИЖАЙШЕГО ЗВОНКА", 11, GOLD, true));
         bellCountdownText = text("--:--:--", 36, LIGHT, true);
         bellStatusText = text("Определяем статус...", 14, 0xffc2cdbf, true);
@@ -1194,7 +1194,7 @@ public class MainActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(11), dp(5), dp(11), dp(5));
-        card.setBackground(tile(0xff26392f, 14));
+        card.setBackground(tile(0xff1b2638, 14));
         root.addView(card, new LinearLayout.LayoutParams(-1, -2));
         for (int i = 0; i < times.length; i++) {
             LinearLayout row = new LinearLayout(this);
@@ -1207,15 +1207,15 @@ public class MainActivity extends Activity {
             time.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
             time.setPadding(dp(12), 0, 0, 0);
             row.addView(time, new LinearLayout.LayoutParams(0, -2, 1));
-            row.addView(text("УРОК", 9, 0xffb7c1b9, true));
+            row.addView(text("УРОК", 9, 0xffaebdd0, true));
             card.addView(row);
             if (i < times.length - 1) {
                 View line = new View(this);
-                line.setBackgroundColor(0xff405447);
+                line.setBackgroundColor(0xff40516d);
                 card.addView(line, new LinearLayout.LayoutParams(-1, dp(1)));
             }
         }
-        TextView note = text("Счётчик обновляется каждую секунду. В выходные учебный прогресс не рассчитывается.", 10, 0xffaeb9af, false);
+        TextView note = text("Счётчик обновляется каждую секунду. В выходные учебный прогресс не рассчитывается.", 10, 0xffaebdd0, false);
         note.setGravity(Gravity.LEFT);
         note.setPadding(dp(4), dp(10), dp(4), 0);
         root.addView(note);
@@ -1288,22 +1288,22 @@ public class MainActivity extends Activity {
     private void buildReferencePage() {
         LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(4),dp(5),dp(4),dp(8));pageContent.addView(root,new LinearLayout.LayoutParams(-1,-1));
         addPageHeader("СПРАВОЧНИК ФОРМУЛ","Алгебра · геометрия · тригонометрия");
-        EditText search=new EditText(this);search.setSingleLine(true);search.setHint("Найти формулу или тему");search.setTextColor(LIGHT);search.setHintTextColor(0xffb7aa91);search.setBackground(tile(DARK,10));root.addView(search,new LinearLayout.LayoutParams(-1,dp(48)));
+        EditText search=new EditText(this);search.setSingleLine(true);search.setHint("Найти формулу или тему");search.setTextColor(LIGHT);search.setHintTextColor(0xff8e9db2);search.setBackground(tile(DARK,10));root.addView(search,new LinearLayout.LayoutParams(-1,dp(48)));
         ScrollView sc=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(1);sc.addView(list);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
         String[][] rows={{"Алгебра","Квадрат суммы","(a+b)² = a²+2ab+b²","Разность квадратов","a²−b² = (a−b)(a+b)","Дискриминант","D = b²−4ac"},{"Геометрия","Площадь треугольника","S = ah/2","Теорема Пифагора","a²+b²=c²","Площадь круга","S = πr²","Длина окружности","C = 2πr"},{"Тригонометрия","Основное тождество","sin²x+cos²x=1","Тангенс","tg x = sin x / cos x"},{"Производные","Степенная функция","(xⁿ)'=nxⁿ⁻¹","Синус","(sin x)'=cos x","Косинус","(cos x)'=−sin x"}};
-        Runnable draw=()->{list.removeAllViews();String q=search.getText().toString().toLowerCase(Locale.ROOT);for(String[] group:rows){boolean header=false;for(int n=1;n+1<group.length;n+=2){String title=group[n],formula=group[n+1];if(!q.isEmpty()&&!group[0].toLowerCase(Locale.ROOT).contains(q)&&!title.toLowerCase(Locale.ROOT).contains(q)&&!formula.toLowerCase(Locale.ROOT).contains(q))continue;if(!header){TextView h=text(group[0].toUpperCase(Locale.ROOT),12,GOLD,true);h.setGravity(Gravity.LEFT);h.setPadding(0,dp(12),0,dp(5));list.addView(h);header=true;}LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(12),dp(9),dp(12),dp(9));card.setBackground(tile(0xff26392f,10));TextView t=text(title,14,LIGHT,true);t.setGravity(Gravity.LEFT);TextView f=text(formula,17,GOLD,true);f.setGravity(Gravity.LEFT);card.addView(t);card.addView(f);card.setOnClickListener(v->startMode("Объясни формулу "+title+": "+formula+". Покажи пример применения и решение по шагам."));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(2),0,dp(5));list.addView(card,lp);}}};
+        Runnable draw=()->{list.removeAllViews();String q=search.getText().toString().toLowerCase(Locale.ROOT);for(String[] group:rows){boolean header=false;for(int n=1;n+1<group.length;n+=2){String title=group[n],formula=group[n+1];if(!q.isEmpty()&&!group[0].toLowerCase(Locale.ROOT).contains(q)&&!title.toLowerCase(Locale.ROOT).contains(q)&&!formula.toLowerCase(Locale.ROOT).contains(q))continue;if(!header){TextView h=text(group[0].toUpperCase(Locale.ROOT),12,GOLD,true);h.setGravity(Gravity.LEFT);h.setPadding(0,dp(12),0,dp(5));list.addView(h);header=true;}LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(12),dp(9),dp(12),dp(9));card.setBackground(tile(0xff1b2638,10));TextView t=text(title,14,LIGHT,true);t.setGravity(Gravity.LEFT);TextView f=text(formula,17,GOLD,true);f.setGravity(Gravity.LEFT);card.addView(t);card.addView(f);card.setOnClickListener(v->startMode("Объясни формулу "+title+": "+formula+". Покажи пример применения и решение по шагам."));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(2),0,dp(5));list.addView(card,lp);}}};
         search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence a,int st,int c,int af){}public void onTextChanged(CharSequence a,int st,int before,int count){draw.run();}public void afterTextChanged(android.text.Editable e){}});draw.run();
     }
     private void buildPlannerPage(){
         LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(4),dp(5),dp(4),dp(8));pageContent.addView(root,new LinearLayout.LayoutParams(-1,-1));addPageHeader("УЧЕБНЫЙ ПЛАНЕР","Домашние задания · оценки · заметки · напоминания");
         LinearLayout actions=new LinearLayout(this);actions.setOrientation(0);root.addView(actions);
         addPlannerButton(actions,"＋ Задание","tasks");addPlannerButton(actions,"★ Оценка","grades");addPlannerButton(actions,"✎ Заметка","notes");
-        TextView hint=text("Указывай срок или дату прямо в записи — они сохраняются на этом устройстве.",11,0xffc7bda9,false);hint.setGravity(Gravity.LEFT);hint.setPadding(0,dp(8),0,dp(8));root.addView(hint);
+        TextView hint=text("Указывай срок или дату прямо в записи — они сохраняются на этом устройстве.",11,0xffc1cde0,false);hint.setGravity(Gravity.LEFT);hint.setPadding(0,dp(8),0,dp(8));root.addView(hint);
         ScrollView sc=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(1);sc.addView(list);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
         String[] keys={"tasks","grades","notes"};String[] titles={"ДОМАШНИЕ ЗАДАНИЯ И СРОКИ","ОЦЕНКИ","ЗАМЕТКИ И НАПОМИНАНИЯ"};
-        for(int k=0;k<keys.length;k++){TextView h=text(titles[k],12,GOLD,true);h.setGravity(Gravity.LEFT);h.setPadding(0,dp(12),0,dp(5));list.addView(h);JSONArray a;try{a=new JSONArray(prefs.getString("planner_"+keys[k],"[]"));}catch(Exception e){a=new JSONArray();}if(a.length()==0){TextView empty=text("Пока нет записей.",12,0xffaeb9af,false);empty.setGravity(Gravity.LEFT);list.addView(empty);}for(int i=0;i<a.length();i++){TextView item=text("•  "+a.optString(i),13,LIGHT,false);item.setGravity(Gravity.LEFT);item.setPadding(dp(12),dp(10),dp(12),dp(10));item.setBackground(tile(0xff26392f,10));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,0,0,dp(5));list.addView(item,lp);}}
+        for(int k=0;k<keys.length;k++){TextView h=text(titles[k],12,GOLD,true);h.setGravity(Gravity.LEFT);h.setPadding(0,dp(12),0,dp(5));list.addView(h);JSONArray a;try{a=new JSONArray(prefs.getString("planner_"+keys[k],"[]"));}catch(Exception e){a=new JSONArray();}if(a.length()==0){TextView empty=text("Пока нет записей.",12,0xffaebdd0,false);empty.setGravity(Gravity.LEFT);list.addView(empty);}for(int i=0;i<a.length();i++){TextView item=text("•  "+a.optString(i),13,LIGHT,false);item.setGravity(Gravity.LEFT);item.setPadding(dp(12),dp(10),dp(12),dp(10));item.setBackground(tile(0xff1b2638,10));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,0,0,dp(5));list.addView(item,lp);}}
     }
-    private void addPlannerButton(LinearLayout row,String label,String key){TextView b=text(label,11,INK,true);b.setBackground(tile(GOLD,9));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(44),1);lp.setMargins(dp(2),0,dp(2),0);row.addView(b,lp);b.setOnClickListener(v->{LinearLayout fields=new LinearLayout(this);fields.setOrientation(1);fields.setPadding(dp(12),dp(4),dp(12),0);EditText title=new EditText(this);title.setHint(key.equals("tasks")?"Предмет и задание":key.equals("grades")?"Предмет и оценка":"Заметка или напоминание");title.setTextColor(LIGHT);fields.addView(title);EditText date=new EditText(this);date.setHint("Срок / дата / время (необязательно)");date.setTextColor(LIGHT);fields.addView(date);new AlertDialog.Builder(this).setTitle(label).setView(fields).setPositiveButton("Сохранить",(d,w)->{String value=title.getText().toString().trim();if(value.isEmpty())return;String when=date.getText().toString().trim();if(!when.isEmpty()) schedulePlannerReminder(value,when);try{JSONArray a=new JSONArray(prefs.getString("planner_"+key,"[]"));a.put(when.isEmpty()?value:value+" · "+when);prefs.edit().putString("planner_"+key,a.toString()).apply();showPage("planner");}catch(Exception ignored){}}).setNegativeButton("Отмена",null).show();});}
+    private void addPlannerButton(LinearLayout row,String label,String key){TextView b=text(label,11,INK,true);b.setBackground(tile(GOLD,9));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(44),1);lp.setMargins(dp(2),0,dp(2),0);row.addView(b,lp);b.setOnClickListener(v->{LinearLayout fields=new LinearLayout(this);fields.setOrientation(1);fields.setPadding(dp(12),dp(4),dp(12),0);EditText title=new EditText(this);title.setHint(key.equals("tasks")?"Предмет и задание":key.equals("grades")?"Предмет и оценка":"Заметка или напоминание");title.setTextColor(LIGHT);fields.addView(title);EditText date=new EditText(this);date.setHint("Срок / дата / время (необязательно)");date.setTextColor(LIGHT);fields.addView(date);new AlertDialog.Builder(this, R.style.PopaDialogTheme).setTitle(label).setView(fields).setPositiveButton("Сохранить",(d,w)->{String value=title.getText().toString().trim();if(value.isEmpty())return;String when=date.getText().toString().trim();if(!when.isEmpty()) schedulePlannerReminder(value,when);try{JSONArray a=new JSONArray(prefs.getString("planner_"+key,"[]"));a.put(when.isEmpty()?value:value+" · "+when);prefs.edit().putString("planner_"+key,a.toString()).apply();showPage("planner");}catch(Exception ignored){}}).setNegativeButton("Отмена",null).show();});}
 
     private void schedulePlannerReminder(String title,String dateText){
         try{
@@ -1338,8 +1338,8 @@ public class MainActivity extends Activity {
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.VERTICAL);
         item.setGravity(Gravity.CENTER);
-        TextView icon = text(glyph, 20, selected ? GOLD : 0xffaeb9af, true);
-        TextView name = text(label, 9, selected ? GOLD : 0xffaeb9af, selected);
+        TextView icon = text(glyph, 20, selected ? GOLD : 0xffaebdd0, true);
+        TextView name = text(label, 9, selected ? GOLD : 0xffaebdd0, selected);
         item.addView(icon);
         item.addView(name);
         item.setOnClickListener(v -> {
@@ -1542,7 +1542,7 @@ public class MainActivity extends Activity {
         }
 
         if (SOLVER_URL.contains("YOUR-WORKER")) {
-            new AlertDialog.Builder(this)
+            new AlertDialog.Builder(this, R.style.PopaDialogTheme)
                 .setTitle("Остался один шаг")
                 .setMessage("Фото готово. Чтобы ИИ смог решить пример, сначала нужно настроить сервер.")
                 .setPositiveButton("Понятно", null)
@@ -1578,16 +1578,16 @@ public class MainActivity extends Activity {
         prefs.edit().putString("calc_history",new JSONArray(calculationHistory).toString()).apply();
     }
     private void showTools() {
-        final AlertDialog dialog = new AlertDialog.Builder(this).create();
+        final AlertDialog dialog = new AlertDialog.Builder(this, R.style.PopaDialogTheme).create();
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(20), dp(18), dp(20), dp(16));
-        content.setBackground(tile(0xff111a16, 24));
+        content.setBackground(tile(0xff111a29, 24));
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         TextView emblem = text("♜", 25, GOLD, true);
-        emblem.setBackground(tile(0xff293a31, 14));
+        emblem.setBackground(tile(0xff26344d, 14));
         top.addView(emblem, new LinearLayout.LayoutParams(dp(48), dp(48)));
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
@@ -1602,7 +1602,7 @@ public class MainActivity extends Activity {
         top.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
         content.addView(top);
 
-        TextView intro = text("Выбери режим — ПОПА ИИ подстроит помощь под задачу.", 12, 0xffb7c1b9, false);
+        TextView intro = text("Выбери режим — ПОПА ИИ подстроит помощь под задачу.", 12, 0xffaebdd0, false);
         intro.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
         intro.setPadding(0, dp(14), 0, dp(12));
         content.addView(intro);
@@ -1635,14 +1635,14 @@ public class MainActivity extends Activity {
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(GOLD);
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setAllCaps(false);
             if (dialog.getWindow() != null) {
-                dialog.getWindow().setBackgroundDrawable(tile(0xff111a16, 24));
+                dialog.getWindow().setBackgroundDrawable(tile(0xff111a29, 24));
                 dialog.getWindow().setLayout(getResources().getDisplayMetrics().widthPixels - dp(28),
                     Math.min(getResources().getDisplayMetrics().heightPixels - dp(100), dp(650)));
             }
         });
         dialog.show();
         if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(tile(0xff111a16, 24));
+            dialog.getWindow().setBackgroundDrawable(tile(0xff111a29, 24));
             dialog.getWindow().setLayout(getResources().getDisplayMetrics().widthPixels - dp(28),
                 Math.min(getResources().getDisplayMetrics().heightPixels - dp(100), dp(650)));
         }
@@ -1666,10 +1666,10 @@ public class MainActivity extends Activity {
             card.setOrientation(LinearLayout.VERTICAL);
             card.setGravity(Gravity.LEFT);
             card.setPadding(dp(13), dp(13), dp(10), dp(12));
-            card.setBackground(tile(0xff24342c, 16));
+            card.setBackground(tile(0xff202c42, 16));
 
             TextView icon = text(data[i * 3], 24, GOLD, true);
-            icon.setBackground(tile(0xff35483c, 12));
+            icon.setBackground(tile(0xff2a3b58, 12));
             LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(43), dp(43));
             iconLp.setMargins(0, 0, 0, dp(10));
             card.addView(icon, iconLp);
@@ -1678,7 +1678,7 @@ public class MainActivity extends Activity {
             name.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
             card.addView(name, new LinearLayout.LayoutParams(-1, dp(24)));
 
-            TextView detail = text(data[i * 3 + 2], 11, 0xffb7c1b9, false);
+            TextView detail = text(data[i * 3 + 2], 11, 0xffaebdd0, false);
             detail.setGravity(Gravity.LEFT | Gravity.TOP);
             detail.setMaxLines(2);
             LinearLayout.LayoutParams detailLp = new LinearLayout.LayoutParams(-1, dp(34));
@@ -1705,37 +1705,37 @@ public class MainActivity extends Activity {
         sendChatMessage(prompt);
     }
     private void showCalculationHistory() {
-        if(calculationHistory.isEmpty()){new AlertDialog.Builder(this).setTitle("История").setMessage("Пока нет сохранённых вычислений.").setPositiveButton("ОК",null).show();return;}
+        if(calculationHistory.isEmpty()){new AlertDialog.Builder(this, R.style.PopaDialogTheme).setTitle("История").setMessage("Пока нет сохранённых вычислений.").setPositiveButton("ОК",null).show();return;}
         String[] items=calculationHistory.toArray(new String[0]);
-        new AlertDialog.Builder(this).setTitle("История вычислений").setItems(items,(d,w)->{
+        new AlertDialog.Builder(this, R.style.PopaDialogTheme).setTitle("История вычислений").setItems(items,(d,w)->{
             String v=items[w];int eq=v.lastIndexOf(" = ");if(eq>=0){current=v.substring(eq+3);fresh=true;show();}
         }).setNeutralButton("Очистить",(d,w)->{calculationHistory.clear();prefs.edit().remove("calc_history").apply();}).setNegativeButton("Закрыть",null).show();
     }
     private void showStatistics() {
         String msg="Вычислений: "+calculationHistory.size()+"\nСообщений чата: "+chatHistory.size()+"\nНаучный режим: "+(scientific?"включён":"выключен");
-        new AlertDialog.Builder(this).setTitle("Статистика").setMessage(msg).setPositiveButton("ОК",null).show();
+        new AlertDialog.Builder(this, R.style.PopaDialogTheme).setTitle("Статистика").setMessage(msg).setPositiveButton("ОК",null).show();
     }
     private void showGraphDialog() {
-        EditText input=new EditText(this);input.setSingleLine(true);input.setTextColor(LIGHT);input.setHintTextColor(0xffb7aa91);
+        EditText input=new EditText(this);input.setSingleLine(true);input.setTextColor(LIGHT);input.setHintTextColor(0xff8e9db2);
         input.setHint("Например: x^2 или sin(x)");input.setText("x^2");input.setPadding(dp(12),dp(10),dp(12),dp(10));input.setBackground(tile(DARK,8));
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(16),dp(12),dp(16),dp(8));
         TextView note=text("Функция от x. Поддерживаются +, −, ×, ÷, степени, скобки, sin, cos, tan, √, ln и log.",13,LIGHT,false);note.setGravity(Gravity.LEFT);
         box.addView(note);box.addView(input);
-        new AlertDialog.Builder(this).setTitle("График функции").setView(box).setPositiveButton("Построить",(d,w)->showGraph(input.getText().toString().trim())).setNegativeButton("Отмена",null).show();
+        new AlertDialog.Builder(this, R.style.PopaDialogTheme).setTitle("График функции").setView(box).setPositiveButton("Построить",(d,w)->showGraph(input.getText().toString().trim())).setNegativeButton("Отмена",null).show();
     }
     private void showGraph(String formula) {
         final GraphView graph=new GraphView(this,formula);
-        new AlertDialog.Builder(this).setTitle("y = "+formula).setView(graph).setPositiveButton("Закрыть",null).show();
+        new AlertDialog.Builder(this, R.style.PopaDialogTheme).setTitle("y = "+formula).setView(graph).setPositiveButton("Закрыть",null).show();
     }
     private class GraphView extends View {
         String formula; float zoom=1f; final Paint paint=new Paint(3);
-        GraphView(Activity a,String f){super(a);formula=f;setBackgroundColor(0xfff5f0e5);setMinimumHeight(dp(220));}
+        GraphView(Activity a,String f){super(a);formula=f;setBackgroundColor(0xff0d1420);setMinimumHeight(dp(220));}
         void setFormula(String f){formula=f;}
         @Override protected void onDraw(Canvas c){
             super.onDraw(c);float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;float cx=w/2,cy=h/2,scale=Math.min(w,h)/12f*zoom;
-            paint.setColor(0xffd9d2c4);paint.setStrokeWidth(1);
+            paint.setColor(0xff26344d);paint.setStrokeWidth(1);
             for(int i=-20;i<=20;i++){float x=cx+i*scale,y=cy+i*scale;if(x>=0&&x<=w)c.drawLine(x,0,x,h,paint);if(y>=0&&y<=h)c.drawLine(0,y,w,y,paint);}
-            paint.setColor(0xff34483d);paint.setStrokeWidth(2);c.drawLine(0,cy,w,cy,paint);c.drawLine(cx,0,cx,h,paint);
+            paint.setColor(0xff2a3b58);paint.setStrokeWidth(2);c.drawLine(0,cy,w,cy,paint);c.drawLine(cx,0,cx,h,paint);
             paint.setTextSize(dp(10));for(int i=-5;i<=5;i++){if(i==0)continue;float x=cx+i*scale,y=cy+i*scale;if(x>=0&&x<w)c.drawText(String.valueOf(i),x+2,cy+dp(13),paint);if(y>=0&&y<h)c.drawText(String.valueOf(-i),cx+dp(4),y-2,paint);}
             int[] colors={0xffb17b25,0xff287a9a,0xff8a4c91,0xff43845b};
             String[] functions=formula.split("[;\\n]");
@@ -1954,7 +1954,7 @@ public class MainActivity extends Activity {
         messageBlock.setGravity(user ? Gravity.RIGHT : Gravity.LEFT);
 
         TextView sender = text(user ? "ТЫ" : "✦  ПОПА ИИ", 10,
-            user ? 0xffc7a45b : 0xffc7bda9, true);
+            user ? 0xffc7a45b : 0xffc1cde0, true);
         sender.setGravity(user ? Gravity.RIGHT : Gravity.LEFT);
         LinearLayout.LayoutParams senderLp = new LinearLayout.LayoutParams(-1, dp(18));
         messageBlock.addView(sender, senderLp);
@@ -1972,7 +1972,7 @@ public class MainActivity extends Activity {
             TextView copy = text("▣  КОПИРОВАТЬ ТЕКСТ", 11, GOLD, true);
             copy.setGravity(Gravity.CENTER);
             copy.setPadding(dp(10), dp(7), dp(10), dp(7));
-            copy.setBackground(tile(0xff303a32, 7));
+            copy.setBackground(tile(0xff26344d, 7));
             copy.setOnClickListener(v -> {
                 ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                 if (clipboard != null) {
@@ -2071,7 +2071,7 @@ public class MainActivity extends Activity {
     }
 
     private void solvePhoto(Uri photoUri) {
-        final ProgressDialog progress = new ProgressDialog(this);
+        final ProgressDialog progress = new ProgressDialog(this, R.style.PopaDialogTheme);
         progress.setMessage("ИИ читает пример и готовит решение...");
         progress.setCancelable(false);
         progress.show();
