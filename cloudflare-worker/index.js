@@ -8,9 +8,9 @@ function fromB64url(value) {
   const binary = atob(padded);
   return Uint8Array.from(binary, c => c.charCodeAt(0));
 }
-async function passwordHash(password, salt) {
+async function passwordHash(password, salt, iterations = 210000) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, key, 256);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations, hash: "SHA-256" }, key, 256);
   return new Uint8Array(bits);
 }
 async function signToken(payload, secret) {
@@ -96,6 +96,9 @@ export default {
     if (request.method !== "POST") return json({ error: "Используй POST." }, 405, cors);
 
     try {
+      if (!(request.headers.get("Content-Type") || "").toLowerCase().includes("application/json")) {
+        return json({ error: "Ожидается запрос в формате JSON." }, 415, cors);
+      }
       const raw = await request.text();
       if (raw.length > 7_000_000) return json({ error: "Фото слишком большое. Выбери изображение поменьше." }, 413, cors);
       const body = JSON.parse(raw || "{}");
@@ -114,12 +117,13 @@ export default {
         if (!/^[a-z0-9_]{3,20}$/.test(username)) return json({ error: "Логин: 3–20 символов, только латинские буквы, цифры и _." }, 400, cors);
         if (password.length < 8 || password.length > 64) return json({ error: "Пароль должен содержать от 8 до 64 символов." }, 400, cors);
         const salt = crypto.getRandomValues(new Uint8Array(16));
-        const hash = await passwordHash(password, salt);
+        const passwordIterations = 210000;
+        const hash = await passwordHash(password, salt, passwordIterations);
         const id = crypto.randomUUID();
         const createdAt = new Date().toISOString();
         try {
-          await env.DB.prepare("INSERT INTO users (id, first_name, username, password_hash, salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-            .bind(id, firstName, username, b64url(hash), b64url(salt), createdAt).run();
+          await env.DB.prepare("INSERT INTO users (id, first_name, username, password_hash, salt, password_iterations, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+            .bind(id, firstName, username, b64url(hash), b64url(salt), passwordIterations, createdAt).run();
         } catch (dbError) {
           const message = String(dbError && dbError.message || "");
           console.error("Registration database insert failed:", dbError);
@@ -141,9 +145,16 @@ export default {
           return json({ error: "Слишком много попыток входа. Подожди 15 минут." }, 429, cors);
         }
         if (!username || password.length < 1 || password.length > 64) return json({ error: "Неверный логин или пароль." }, 401, cors);
-        const user = await env.DB.prepare("SELECT id, first_name, username, password_hash, salt FROM users WHERE username = ?").bind(username).first();
-        const actual = user ? await passwordHash(password, fromB64url(user.salt)) : new Uint8Array(32);
+        const user = await env.DB.prepare("SELECT id, first_name, username, password_hash, salt, password_iterations FROM users WHERE username = ?").bind(username).first();
+        const iterations = user ? Math.max(100000, Math.min(300000, Number(user.password_iterations) || 100000)) : 100000;
+        const actual = user ? await passwordHash(password, fromB64url(user.salt), iterations) : new Uint8Array(32);
         if (!user || !constantTimeEqual(b64url(actual), user.password_hash)) return json({ error: "Неверный логин или пароль." }, 401, cors);
+        if (iterations < 210000) {
+          const upgradedSalt = crypto.getRandomValues(new Uint8Array(16));
+          const upgradedHash = await passwordHash(password, upgradedSalt, 210000);
+          await env.DB.prepare("UPDATE users SET password_hash = ?, salt = ?, password_iterations = ? WHERE id = ?")
+            .bind(b64url(upgradedHash), b64url(upgradedSalt), 210000, user.id).run();
+        }
         const token = await issueSession(env.DB, { id: user.id, name: user.first_name, username: user.username }, env.AUTH_SECRET);
         return json({ token, name: user.first_name, username: user.username }, 200, cors);
       }
