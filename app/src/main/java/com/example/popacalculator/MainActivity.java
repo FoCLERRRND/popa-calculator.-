@@ -251,22 +251,19 @@ public class MainActivity extends Activity {
     }
 
     private void animatePageTree(ViewGroup group, int depth) {
-        int count = Math.min(group.getChildCount(), 24);
+        // Animate only page-level containers. Recursively animating every label and card
+        // created dozens of simultaneous property animators on each navigation.
+        int count = Math.min(group.getChildCount(), 8);
         for (int i = 0; i < count; i++) {
             View child = group.getChildAt(i);
-            // Surface-backed views (GLSurfaceView) must not be faded/transformed:
-            // doing so can leave only the SurfaceView background visible on some devices.
             if (!(child instanceof android.view.SurfaceView)) {
                 child.setAlpha(0f);
-                child.setTranslationY(dp(depth == 0 ? 20 : 10));
+                child.setTranslationY(dp(12));
                 child.animate().alpha(1f).translationY(0f)
-                    .setStartDelay(Math.min(i * 42L, 260L))
-                    .setDuration(440)
+                    .setStartDelay(Math.min(i * 35L, 140L))
+                    .setDuration(240)
                     .setInterpolator(new android.view.animation.DecelerateInterpolator())
                     .start();
-                if (depth < 2 && child instanceof ViewGroup) {
-                    animatePageTree((ViewGroup) child, depth + 1);
-                }
             }
         }
     }
