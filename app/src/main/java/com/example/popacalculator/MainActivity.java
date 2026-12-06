@@ -616,32 +616,16 @@ public class MainActivity extends Activity {
     }
 
     private void buildGraphPage() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(3), dp(5), dp(3), dp(4));
-        pageContent.addView(box, new LinearLayout.LayoutParams(-1, -1));
-        TextView graphTitle = text("ГРАФИКИ", 23, LIGHT, true);
-        graphTitle.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        TextView graphSubtitle = text("Исследуй функции и их поведение", 12, 0xffb7aa91, false);
-        graphSubtitle.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        box.addView(graphTitle);
-        box.addView(graphSubtitle);
-        TextView note = text("Введи функцию от x. Например: x^2, sin(x), 2*x+1", 13, 0xffb7c1b9, false);
-        note.setGravity(Gravity.LEFT);
-        box.addView(note);
-        EditText input = new EditText(this);
-        input.setSingleLine(true); input.setText("x^2"); input.setTextColor(LIGHT);
-        input.setHintTextColor(0xffb7aa91); input.setHint("Функция от x");
-        input.setPadding(dp(13), dp(10), dp(13), dp(10)); input.setBackground(tile(DARK, 12));
-        LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(-1, dp(52));
-        inputLp.setMargins(0, dp(12), 0, dp(10)); box.addView(input, inputLp);
-        TextView plot = text("ПОСТРОИТЬ ГРАФИК", 14, INK, true);
-        plot.setBackground(tile(GOLD, 12));
-        plot.setOnClickListener(v -> showGraph(input.getText().toString().trim()));
-        box.addView(plot, new LinearLayout.LayoutParams(-1, dp(48)));
-        TextView examples = text("Примеры: x^2     sin(x)     cos(x)     2*x+1", 12, 0xffb7c1b9, false);
-        examples.setPadding(0, dp(14), 0, 0);
-        box.addView(examples);
+        LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(dp(3),dp(5),dp(3),dp(5));pageContent.addView(box,new LinearLayout.LayoutParams(-1,-1));
+        addPageHeader("ГРАФИКИ","Несколько функций · масштаб · таблица значений");
+        EditText input=new EditText(this);input.setText("x^2; sin(x); 2*x+1");input.setHint("Функции через точку с запятой");input.setSingleLine(false);input.setTextColor(LIGHT);input.setHintTextColor(0xffb7aa91);input.setPadding(dp(12),dp(8),dp(12),dp(8));input.setBackground(tile(DARK,10));box.addView(input,new LinearLayout.LayoutParams(-1,dp(54)));
+        GraphView graph=new GraphView(this,"x^2;sin(x);2*x+1");LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(-1,0,1);gp.setMargins(0,dp(8),0,dp(6));box.addView(graph,gp);
+        LinearLayout controls=new LinearLayout(this);controls.setOrientation(0);
+        TextView draw=text("ПОСТРОИТЬ",11,INK,true);draw.setBackground(tile(GOLD,9));TextView minus=text("− МАСШТАБ",11,LIGHT,true);minus.setBackground(tile(DARK,9));TextView plus=text("+ МАСШТАБ",11,LIGHT,true);plus.setBackground(tile(DARK,9));
+        for(TextView t:new TextView[]{draw,minus,plus}){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(42),1);lp.setMargins(dp(2),0,dp(2),0);controls.addView(t,lp);}
+        box.addView(controls);TextView table=text("Таблица значений появится после построения.",11,0xffc7bda9,false);table.setGravity(Gravity.LEFT);table.setPadding(dp(3),dp(7),dp(3),dp(3));box.addView(table);
+        draw.setOnClickListener(v->{String f=input.getText().toString().trim();if(f.isEmpty()){input.setError("Введи хотя бы одну функцию");return;}graph.setFormula(f);graph.invalidate();StringBuilder values=new StringBuilder("ТАБЛИЦА ЗНАЧЕНИЙ\n");for(int x=-3;x<=3;x++){values.append("x=").append(x);for(String part:f.split("[;\\n]")){String expr=part.trim();if(expr.isEmpty())continue;try{values.append("  |  ").append(expr).append(": ").append(fmt(new ExpressionParser(expr,x).parse()));}catch(Exception e){values.append("  |  ошибка");}}values.append("\n");}table.setText(values.toString());});
+        plus.setOnClickListener(v->{graph.zoom=Math.min(4f,graph.zoom*1.25f);graph.invalidate();});minus.setOnClickListener(v->{graph.zoom=Math.max(.35f,graph.zoom/1.25f);graph.invalidate();});
     }
 
     private void buildToolsPage() {
@@ -1315,20 +1299,21 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("y = "+formula).setView(graph).setPositiveButton("Закрыть",null).show();
     }
     private class GraphView extends View {
-        final String formula; final Paint paint=new Paint(3);
-        GraphView(Activity a,String f){super(a);formula=f;setBackgroundColor(0xfff5f0e5);setMinimumHeight(dp(360));setMinimumWidth(dp(300));}
+        String formula; float zoom=1f; final Paint paint=new Paint(3);
+        GraphView(Activity a,String f){super(a);formula=f;setBackgroundColor(0xfff5f0e5);setMinimumHeight(dp(220));}
+        void setFormula(String f){formula=f;}
         @Override protected void onDraw(Canvas c){
-            super.onDraw(c);float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;float cx=w/2,cy=h/2,scale=Math.min(w,h)/12f;
+            super.onDraw(c);float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;float cx=w/2,cy=h/2,scale=Math.min(w,h)/12f*zoom;
             paint.setColor(0xffd9d2c4);paint.setStrokeWidth(1);
-            for(int i=-5;i<=5;i++){c.drawLine(cx+i*scale,0,cx+i*scale,h,paint);c.drawLine(0,cy+i*scale,w,cy+i*scale,paint);}
-            paint.setColor(0xff34483d);paint.setStrokeWidth(3);c.drawLine(0,cy,w,cy,paint);c.drawLine(cx,0,cx,h,paint);
-            paint.setTextSize(dp(11));c.drawText("x",w-18,cy-8,paint);c.drawText("y",cx+8,16,paint);
-            paint.setColor(0xffb17b25);paint.setStrokeWidth(dp(2));android.graphics.Path path=new android.graphics.Path();boolean started=false;
-            for(int px=0;px<w;px+=2){double x=(px-cx)/scale;try{double y=new ExpressionParser(formula,x).parse();float py=cy-(float)y*scale;
-                if(Double.isNaN(y)||Double.isInfinite(y)||Math.abs(py)>h*4){started=false;continue;}
-                if(!started){path.moveTo(px,py);started=true;}else path.lineTo(px,py);
-            }catch(Exception e){started=false;}}
-            c.drawPath(path,paint);
+            for(int i=-20;i<=20;i++){float x=cx+i*scale,y=cy+i*scale;if(x>=0&&x<=w)c.drawLine(x,0,x,h,paint);if(y>=0&&y<=h)c.drawLine(0,y,w,y,paint);}
+            paint.setColor(0xff34483d);paint.setStrokeWidth(2);c.drawLine(0,cy,w,cy,paint);c.drawLine(cx,0,cx,h,paint);
+            paint.setTextSize(dp(10));for(int i=-5;i<=5;i++){if(i==0)continue;float x=cx+i*scale,y=cy+i*scale;if(x>=0&&x<w)c.drawText(String.valueOf(i),x+2,cy+dp(13),paint);if(y>=0&&y<h)c.drawText(String.valueOf(-i),cx+dp(4),y-2,paint);}
+            int[] colors={0xffb17b25,0xff287a9a,0xff8a4c91,0xff43845b};
+            String[] functions=formula.split("[;\\n]");
+            for(int k=0;k<functions.length;k++){String fn=functions[k].trim();if(fn.isEmpty())continue;paint.setColor(colors[k%colors.length]);paint.setStrokeWidth(dp(2));android.graphics.Path path=new android.graphics.Path();boolean started=false;
+                for(int px=0;px<w;px+=2){double x=(px-cx)/scale;try{double y=new ExpressionParser(fn,x).parse();float py=cy-(float)y*scale;if(Double.isNaN(y)||Double.isInfinite(y)||Math.abs(py)>h*4){started=false;continue;}if(!started){path.moveTo(px,py);started=true;}else path.lineTo(px,py);}catch(Exception e){started=false;}}
+                c.drawPath(path,paint);
+            }
         }
     }
     private static class ExpressionParser {
