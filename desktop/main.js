@@ -21,9 +21,7 @@ ipcMain.handle("popa-token:set", (_event, token) => {
   requireSecureStorage();
   if (typeof token !== "string" || token.length > 8192) throw new Error("Некорректный токен.");
   const file = tokenFile();
-  const temp = file + ".tmp";
-  fs.writeFileSync(temp, safeStorage.encryptString(token), { mode: 0o600 });
-  fs.renameSync(temp, file);
+  fs.writeFileSync(file, safeStorage.encryptString(token), { mode: 0o600 });
   return true;
 });
 ipcMain.handle("popa-token:clear", () => {
