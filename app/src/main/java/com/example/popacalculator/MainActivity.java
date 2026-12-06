@@ -8,6 +8,8 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.provider.MediaStore;
 import androidx.core.content.FileProvider;
+import androidx.security.crypto.EncryptedSharedPreferences;
+import androidx.security.crypto.MasterKey;
 import java.io.File;
 import android.graphics.Color;
 import android.graphics.Canvas;
@@ -52,6 +54,7 @@ public class MainActivity extends Activity {
     private String current = "0", operator = "", stored = "";
     private boolean fresh = true, scientific = false;
     private SharedPreferences prefs;
+    private SharedPreferences secureAuthPrefs;
     private final ArrayList<String> calculationHistory = new ArrayList<>();
     private LinearLayout keys;
     private Uri selectedPhoto;
@@ -83,10 +86,31 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(INK);
         getWindow().setNavigationBarColor(INK);
         prefs = getSharedPreferences("popa_data", MODE_PRIVATE);
+        try {
+            MasterKey masterKey = new MasterKey.Builder(this)
+                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build();
+            secureAuthPrefs = EncryptedSharedPreferences.create(
+                this, "popa_secure_auth", masterKey,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+            );
+            SharedPreferences.Editor secureEditor = secureAuthPrefs.edit();
+            for (String key : new String[]{"auth_token", "account_name", "account_username"}) {
+                if (!secureAuthPrefs.contains(key) && prefs.contains(key)) {
+                    secureEditor.putString(key, prefs.getString(key, ""));
+                }
+            }
+            secureEditor.apply();
+            prefs.edit().remove("auth_token").remove("account_name").remove("account_username").apply();
+        } catch (Exception securityError) {
+            Toast.makeText(this, "Не удалось открыть защищённое хранилище. Обнови приложение и попробуй снова.", Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
         loadSavedData();
-        authToken = prefs.getString("auth_token", "");
-        accountName = prefs.getString("account_name", "");
-        accountUsername = prefs.getString("account_username", "");
+        authToken = secureAuthPrefs.getString("auth_token", "");
+        accountName = secureAuthPrefs.getString("account_name", "");
+        accountUsername = secureAuthPrefs.getString("account_username", "");
         if (authToken.isEmpty()) showAuthScreen(false); else build();
     }
 
@@ -623,7 +647,11 @@ public class MainActivity extends Activity {
         TextView logout = text("ВЫЙТИ ИЗ АККАУНТА", 12, LIGHT, true);
         logout.setBackground(tile(0xff303030, 12));
         logout.setOnClickListener(v -> {
-            prefs.edit().remove("auth_token").remove("account_name").remove("account_username").apply();
+            String oldToken = authToken;
+            new Thread(() -> {
+                try { postWorkerJson("/auth/logout", new JSONObject(), null, true); } catch (Exception ignored) {}
+            }).start();
+            secureAuthPrefs.edit().remove("auth_token").remove("account_name").remove("account_username").apply();
             authToken = ""; accountName = ""; accountUsername = "";
             showAuthScreen(false);
         });
@@ -809,7 +837,7 @@ public class MainActivity extends Activity {
                 if (token.isEmpty()) throw new Exception("Сервер не вернул токен входа.");
                 String name = response.optString("name", firstName);
                 String login = response.optString("username", username);
-                prefs.edit().putString("auth_token", token).putString("account_name", name)
+                secureAuthPrefs.edit().putString("auth_token", token).putString("account_name", name)
                     .putString("account_username", login).apply();
                 mainHandler.post(() -> {
                     progress.dismiss();
