@@ -43,8 +43,7 @@ export default {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-goog-api-key": env.GEMINI_API_KEY,
-          "Api-Revision": "2026-05-20"
+          "x-goog-api-key": env.GEMINI_API_KEY
         },
         body: JSON.stringify({
           model: "gemini-4-hydrogen",
