@@ -234,7 +234,7 @@ public class MainActivity extends Activity {
         LinearLayout row1 = new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
         addHomeGridCard(row1, "＋", "Калькулятор", "Обычный и научный", () -> showPage("calculator"));
-        addHomeGridCard(row1, "♟", "ИИ-репетитор", "Полноценный чат", () -> openChat(null));
+        addHomeGridCard(row1, "✦", "ИИ-репетитор", "Полноценный чат", () -> openChat(null));
         body.addView(row1);
         LinearLayout row2 = new LinearLayout(this);
         row2.setOrientation(LinearLayout.HORIZONTAL);
@@ -290,7 +290,7 @@ public class MainActivity extends Activity {
         scroll.addView(box);
         pageContent.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
         addPageHeader("ТВОЙ ПРОФИЛЬ", "Аккаунт ПОПА");
-        TextView avatar = text("♙", 42, GOLD, true);
+        TextView avatar = text("◉", 42, GOLD, true);
         avatar.setBackground(tile(0xff304638, 22));
         LinearLayout.LayoutParams avatarLp = new LinearLayout.LayoutParams(dp(86), dp(86));
         avatarLp.gravity = Gravity.CENTER_HORIZONTAL;
@@ -373,7 +373,10 @@ public class MainActivity extends Activity {
         ScrollView scroll=new ScrollView(this);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(4),dp(8),dp(4),dp(24));scroll.addView(root);
         pageContent.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
-        addPageHeader("АДМИНИСТРАТОР","Управление аккаунтами ПОПА");
+        LinearLayout header=new LinearLayout(this);header.setOrientation(LinearLayout.VERTICAL);header.setPadding(dp(4),dp(5),dp(4),dp(12));
+        TextView headerTitle=text("АДМИНИСТРАТОР",23,LIGHT,true);headerTitle.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
+        TextView headerSub=text("Управление аккаунтами ПОПА",12,0xff999999,false);headerSub.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
+        header.addView(headerTitle);header.addView(headerSub);root.addView(header);
         LinearLayout summary=new LinearLayout(this);summary.setOrientation(LinearLayout.VERTICAL);summary.setPadding(dp(20),dp(18),dp(20),dp(18));summary.setBackground(tile(0xff202020,24));
         TextView count=text(String.valueOf(adminUsersData.length()),32,LIGHT,true);count.setGravity(Gravity.LEFT);
         TextView caption=text("ЗАРЕГИСТРИРОВАННЫХ ПОЛЬЗОВАТЕЛЕЙ",10,0xffa0a0a0,true);caption.setGravity(Gravity.LEFT);
@@ -580,7 +583,7 @@ public class MainActivity extends Activity {
         display.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         display.setSingleLine(true);
         body.addView(display, new LinearLayout.LayoutParams(-1, dp(72)));
-        TextView motto = text("♜   CHESS CALCULATOR   ♞", 10, 0xffb7aa91, true);
+        TextView motto = text("SCIENTIFIC CALCULATOR", 10, 0xffb7aa91, true);
         body.addView(motto, new LinearLayout.LayoutParams(-1, dp(22)));
         keys = new LinearLayout(this);
         keys.setOrientation(LinearLayout.VERTICAL);
@@ -794,7 +797,7 @@ public class MainActivity extends Activity {
         hero.setOrientation(LinearLayout.VERTICAL);
         hero.setPadding(dp(15), dp(13), dp(15), dp(13));
         hero.setBackground(tile(0xff20372b, 16));
-        TextView heroTop = text("♟   ШАХМАТНЫЙ ПЛАНЕР", 11, GOLD, true);
+        TextView heroTop = text("РАСПИСАНИЕ УРОКОВ", 11, GOLD, true);
         TextView heroDay = text(days[day], 21, LIGHT, true);
         heroDay.setPadding(0, dp(5), 0, dp(3));
         TextView heroCaption = text(day == today ? "Сегодня · не забудь проверить кабинеты" : "План уроков на выбранный день", 11, 0xffc2cdbf, false);
@@ -1059,7 +1062,7 @@ public class MainActivity extends Activity {
         pageContent.addView(body, new LinearLayout.LayoutParams(-1, -1));
         addPageHeader("СТАТИСТИКА", "Твой прогресс в ПОПА");
         addHomeCard(body, "＝", "Вычисления", String.valueOf(calculationHistory.size()) + " сохранено", () -> showPage("history"));
-        addHomeCard(body, "♟", "Сообщения ИИ", String.valueOf(chatHistory.size()) + " сообщений в истории", () -> openChat(null));
+        addHomeCard(body, "✦", "Сообщения ИИ", String.valueOf(chatHistory.size()) + " сообщений в истории", () -> openChat(null));
         addHomeCard(body, "ƒx", "Научный режим", scientific ? "Включён" : "Выключен", () -> { scientific = !scientific; showPage("stats"); });
     }
 
@@ -1110,7 +1113,7 @@ public class MainActivity extends Activity {
         bottomNav.removeAllViews();
         addNavItem("⌂", "Главная", "home");
         addNavItem("＋", "Кальк.", "calculator");
-        addNavItem("♟", "ИИ-чат", "chat");
+        addNavItem("✦", "ИИ-чат", "chat");
         addNavItem("⌁", "Графики", "graphs");
         addNavItem("▤", "Уроки", "schedule");
         addNavItem("⏱", "Звонки", "bells");
@@ -1309,11 +1312,7 @@ public class MainActivity extends Activity {
             }
             startActivityForResult(intent, 42);
         } catch (Exception e) {
-            new AlertDialog.Builder(this)
-                .setTitle("Не удалось открыть камеру")
-                .setMessage(e.getMessage() == null ? "Попробуй выбрать фото из галереи." : e.getMessage())
-                .setPositiveButton("ОК", null)
-                .show();
+            showStyledMessage("Не удалось открыть камеру", e.getMessage() == null ? "Попробуй выбрать фото из галереи." : e.getMessage());
         }
     }
 
@@ -1934,11 +1933,7 @@ public class MainActivity extends Activity {
                 String message = e.getMessage() == null ? "Не удалось обработать фото." : e.getMessage();
                 mainHandler.post(() -> {
                     progress.dismiss();
-                    new AlertDialog.Builder(this)
-                        .setTitle("Не получилось решить")
-                        .setMessage(message)
-                        .setPositiveButton("ОК", null)
-                        .show();
+                    showStyledMessage("Не получилось решить", message);
                 });
             } finally {
                 if (connection != null) connection.disconnect();
