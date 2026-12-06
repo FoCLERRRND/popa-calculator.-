@@ -73,11 +73,20 @@ export default {
         })
       });
 
-      const aiData = await aiResponse.json();
+      const providerRaw = await aiResponse.text();
+      let aiData = {};
+      try {
+        aiData = JSON.parse(providerRaw);
+      } catch (_) {
+        aiData = {};
+      }
       if (!aiResponse.ok) {
+        const providerError = aiData?.error?.message || aiData?.message || "Groq не прислал описание ошибки.";
+        const safeProviderError = String(providerError).replace(/[\\r\\n]+/g, " ").slice(0, 500);
         return Response.json({
-          error: "Groq не смог обработать запрос. Попробуй ещё раз позже.",
-          providerStatus: aiResponse.status
+          error: "Ошибка Groq (HTTP " + aiResponse.status + "): " + safeProviderError,
+          providerStatus: aiResponse.status,
+          providerCode: aiData?.error?.code || aiData?.error?.type || null
         }, { status: 502, headers: cors });
       }
 
