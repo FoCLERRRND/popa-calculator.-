@@ -372,6 +372,73 @@ public class MainActivity extends Activity {
         chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
     }
 
+    // Преобразует основные команды LaTeX в читаемые математические символы.
+    private String formatMathText(String input) {
+        if (input == null) return "";
+        String s = input.replace("\r", "");
+        s = formatFractions(s);
+        s = s.replace("\\sqrt{", "√(");
+        s = s.replace("\\boxed{", "(");
+        s = s.replace("\\text{", "");
+        s = s.replace("\\times", "×").replace("\\cdot", "·").replace("\\div", "÷");
+        s = s.replace("\\neq", "≠").replace("\\ne", "≠");
+        s = s.replace("\\leq", "≤").replace("\\geq", "≥");
+        s = s.replace("\\Rightarrow", "⇒").replace("\\rightarrow", "→");
+        s = s.replace("\\pi", "π").replace("\\approx", "≈");
+        s = s.replace("\\%", "%").replace("\\,", " ").replace("\\;", " ");
+        s = s.replace("\\left", "").replace("\\right", "");
+        s = s.replace("\\(", "").replace("\\)", "");
+        s = s.replace("\\[", "").replace("\\]", "");
+        s = s.replace("$", "").replace("$", "");
+        s = s.replace("\\}", ")").replace("\\{", "(");
+        s = s.replace("**", "").replace("__", "");
+        s = s.replaceAll("(?m)^\\s*#{1,6}\\s*", "");
+        s = s.replaceAll("\\^\\{?2\\}?", "²");
+        s = s.replaceAll("\\^\\{?3\\}?", "³");
+        return s.trim();
+    }
+
+    private String formatFractions(String source) {
+        StringBuilder out = new StringBuilder();
+        int i = 0;
+        while (i < source.length()) {
+            if (source.startsWith("\\frac", i)) {
+                int p = i + 5;
+                while (p < source.length() && Character.isWhitespace(source.charAt(p))) p++;
+                int nEnd = readBraceEnd(source, p);
+                if (nEnd > p) {
+                    String numerator = source.substring(p + 1, nEnd);
+                    p = nEnd + 1;
+                    while (p < source.length() && Character.isWhitespace(source.charAt(p))) p++;
+                    int dEnd = readBraceEnd(source, p);
+                    if (dEnd > p) {
+                        String denominator = source.substring(p + 1, dEnd);
+                        out.append("(").append(formatMathText(numerator)).append(")/(")
+                           .append(formatMathText(denominator)).append(")");
+                        i = dEnd + 1;
+                        continue;
+                    }
+                }
+            }
+            out.append(source.charAt(i));
+            i++;
+        }
+        return out.toString();
+    }
+
+    private int readBraceEnd(String value, int start) {
+        if (start >= value.length() || value.charAt(start) != '{') return -1;
+        int depth = 0;
+        for (int i = start; i < value.length(); i++) {
+            if (value.charAt(i) == '{') depth++;
+            else if (value.charAt(i) == '}') {
+                depth--;
+                if (depth == 0) return i;
+            }
+        }
+        return -1;
+    }
+
     private void appendChatMessage(String role, String message) {
         if (chatMessages == null) return;
         boolean user = role.equals("user");
@@ -385,7 +452,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams senderLp = new LinearLayout.LayoutParams(-1, dp(18));
         messageBlock.addView(sender, senderLp);
 
-        TextView bubble = text(message, 15, user ? INK : LIGHT, false);
+        TextView bubble = text(user ? message : formatMathText(message), 15, user ? INK : LIGHT, false);
         bubble.setGravity(Gravity.LEFT);
         bubble.setTypeface(Typeface.create(user ? "sans-serif" : "serif", Typeface.NORMAL));
         bubble.setLineSpacing(dp(3), 1.0f);
