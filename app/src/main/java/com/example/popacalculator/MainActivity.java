@@ -44,6 +44,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.*;
+import android.widget.FrameLayout;
 import java.util.Locale;
 import java.util.ArrayList;
 
@@ -75,6 +76,8 @@ public class MainActivity extends Activity {
     private static final int INK = 0xff101010;
     private JSONArray adminUsersData = new JSONArray();
     private Dialog adminProgressDialog;
+    private View activePopaToast;
+    private final Handler popaToastHandler = new Handler(Looper.getMainLooper());
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
@@ -86,6 +89,55 @@ public class MainActivity extends Activity {
         accountName = prefs.getString("account_name", "");
         accountUsername = prefs.getString("account_username", "");
         if (authToken.isEmpty()) showAuthScreen(false); else build();
+    }
+
+    // In-app notification styled to match POPA instead of the Android toast overlay.
+    private void showPopaToast(String message) {
+        try {
+            ViewGroup decor = (ViewGroup) getWindow().getDecorView();
+            if (activePopaToast != null) {
+                popaToastHandler.removeCallbacksAndMessages(activePopaToast);
+                decor.removeView(activePopaToast);
+                activePopaToast = null;
+            }
+            LinearLayout card = new LinearLayout(this);
+            card.setGravity(Gravity.CENTER_VERTICAL);
+            card.setPadding(dp(16), dp(12), dp(18), dp(12));
+            card.setBackground(tile(0xff172131, 18));
+            View accent = new View(this);
+            GradientDrawable accentBg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xff72a7ff, 0xff9a78ff});
+            accentBg.setCornerRadius(dp(3));
+            accent.setBackground(accentBg);
+            card.addView(accent, new LinearLayout.LayoutParams(dp(4), dp(28)));
+            TextView label = text(message, 13, LIGHT, true);
+            label.setGravity(Gravity.CENTER_VERTICAL);
+            label.setMaxLines(3);
+            LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(0, -2, 1f);
+            textLp.setMargins(dp(12), 0, 0, 0);
+            card.addView(label, textLp);
+
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                Math.min(getResources().getDisplayMetrics().widthPixels - dp(32), dp(440)),
+                -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            lp.bottomMargin = dp(28);
+            decor.addView(card, lp);
+            activePopaToast = card;
+            card.setAlpha(0f);
+            card.setTranslationY(dp(14));
+            card.animate().alpha(1f).translationY(0).setDuration(190).start();
+            Runnable dismiss = () -> {
+                if (activePopaToast != card) return;
+                card.animate().alpha(0f).translationY(dp(10)).setDuration(160)
+                    .withEndAction(() -> {
+                        if (card.getParent() instanceof ViewGroup) ((ViewGroup) card.getParent()).removeView(card);
+                        if (activePopaToast == card) activePopaToast = null;
+                    }).start();
+            };
+            popaToastHandler.postAtTime(dismiss, card, android.os.SystemClock.uptimeMillis() + 2400);
+        } catch (Exception ignored) {
+            // A toast must never interrupt the app if a window is temporarily unavailable.
+        }
     }
 
     private int dp(float x) {
@@ -382,7 +434,7 @@ public class MainActivity extends Activity {
     }
 
     private void showAiHub() {
-        new AlertDialog.Builder(this)
+        new AlertDialog.Builder(this, R.style.PopaDialogTheme)
             .setTitle("ПОПА ИИ")
             .setItems(new String[]{"Открыть ИИ-репетитора", "Решить пример по фото"}, (dialog, which) -> {
                 if (which == 0) openChat(null);
@@ -637,15 +689,15 @@ public class MainActivity extends Activity {
         String username = authUsernameInput.getText().toString().trim();
         String password = authPasswordInput.getText().toString();
         if (registerMode && firstName.isEmpty()) {
-            Toast.makeText(this, "Введи имя", Toast.LENGTH_SHORT).show(); return;
+            showPopaToast("Введи имя"); return;
         }
         if (username.isEmpty() || password.isEmpty()) {
-            Toast.makeText(this, "Заполни логин и пароль", Toast.LENGTH_SHORT).show(); return;
+            showPopaToast("Заполни логин и пароль"); return;
         }
         if (registerMode && password.length() < 8) {
-            Toast.makeText(this, "Пароль должен быть не короче 8 символов", Toast.LENGTH_SHORT).show(); return;
+            showPopaToast("Пароль должен быть не короче 8 символов"); return;
         }
-        ProgressDialog progress = new ProgressDialog(this);
+        ProgressDialog progress = new ProgressDialog(this, R.style.PopaDialogTheme);
         progress.setMessage(registerMode ? "Создаём аккаунт..." : "Выполняем вход...");
         progress.setCancelable(false);
         progress.show();
@@ -666,7 +718,7 @@ public class MainActivity extends Activity {
                 mainHandler.post(() -> {
                     progress.dismiss();
                     authToken = token; accountName = name; accountUsername = login;
-                    Toast.makeText(this, registering ? "Аккаунт создан!" : "С возвращением!", Toast.LENGTH_SHORT).show();
+                    showPopaToast(registering ? "Аккаунт создан!" : "С возвращением!");
                     build();
                 });
             } catch (Exception e) {
@@ -1257,14 +1309,14 @@ public class MainActivity extends Activity {
         try{
             java.text.SimpleDateFormat format=new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm",Locale.getDefault());
             format.setLenient(false);java.util.Date date=format.parse(dateText);
-            if(date==null||date.getTime()<=System.currentTimeMillis()){Toast.makeText(this,"Для напоминания укажи будущую дату: дд.мм.гггг чч:мм",Toast.LENGTH_LONG).show();return;}
-            if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},704);Toast.makeText(this,"Разреши уведомления, чтобы получать напоминания.",Toast.LENGTH_LONG).show();}
+            if(date==null||date.getTime()<=System.currentTimeMillis()){showPopaToast("Для напоминания укажи будущую дату: дд.мм.гггг чч:мм");return;}
+            if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},704);showPopaToast("Разреши уведомления, чтобы получать напоминания.");}
             Intent intent=new Intent(this,ReminderReceiver.class);intent.putExtra("title",title);intent.putExtra("date",dateText);
             int requestCode=Math.abs((title+dateText).hashCode());
             PendingIntent pending=PendingIntent.getBroadcast(this,requestCode,intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             AlarmManager alarm=(AlarmManager)getSystemService(ALARM_SERVICE);if(alarm!=null)alarm.set(AlarmManager.RTC_WAKEUP,date.getTime(),pending);
-            Toast.makeText(this,"Напоминание запланировано на "+dateText,Toast.LENGTH_LONG).show();
-        }catch(Exception e){Toast.makeText(this,"Формат даты: дд.мм.гггг чч:мм",Toast.LENGTH_LONG).show();}
+            showPopaToast("Напоминание запланировано на "+dateText);
+        }catch(Exception e){showPopaToast("Формат даты: дд.мм.гггг чч:мм");}
     }
 
     private void buildBottomNav() {
@@ -1925,7 +1977,7 @@ public class MainActivity extends Activity {
                 ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                 if (clipboard != null) {
                     clipboard.setPrimaryClip(ClipData.newPlainText("Ответ ПОПА ИИ", message));
-                    android.widget.Toast.makeText(this, "Ответ скопирован", android.widget.Toast.LENGTH_SHORT).show();
+                    showPopaToast("Ответ скопирован");
                 }
             });
             LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(-2, -2);
