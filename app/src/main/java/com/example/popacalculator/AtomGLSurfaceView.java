@@ -29,7 +29,8 @@ public final class AtomGLSurfaceView extends GLSurfaceView {
         setEGLContextClientVersion(2);
         // Avoid requiring an 8-bit alpha EGL surface: many phones do not expose one,
         // which can leave GLSurfaceView showing only its background color.
-        setEGLConfigChooser(8, 8, 8, 0, 16, 0);
+        // RGB565 is widely supported by mobile EGL drivers and avoids exact RGB888 config failures.
+        setEGLConfigChooser(5, 6, 5, 0, 16, 0);
         setPreserveEGLContextOnPause(true);
         atomRenderer = new AtomRenderer();
         setRenderer(atomRenderer);
@@ -117,9 +118,9 @@ public final class AtomGLSurfaceView extends GLSurfaceView {
             uModel = GLES20.glGetUniformLocation(program, "uModel");
             uColor = GLES20.glGetUniformLocation(program, "uColor");
             uLight = GLES20.glGetUniformLocation(program, "uLight");
-            sphere = makeSphere(36, 28);
-            orbit = makeTorus(240, 16, 1.62f, 0.027f);
-            cylinder = makeCylinder(32, 4);
+            sphere = makeSphere(28, 18);
+            orbit = makeTorus(144, 10, 1.62f, 0.032f);
+            cylinder = makeCylinder(24, 2);
             lastFrame = System.nanoTime();
         }
 
@@ -131,6 +132,13 @@ public final class AtomGLSurfaceView extends GLSurfaceView {
 
         @Override public void onDrawFrame(GL10 gl) {
             long now = System.nanoTime();
+            // Cap the scene at ~30 FPS: keeps orbit motion fluid while reducing heat and battery use.
+            long elapsed = now - lastFrame;
+            if (elapsed < 33_000_000L) {
+                try { Thread.sleep(Math.max(1L, (33_000_000L - elapsed) / 1_000_000L)); }
+                catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
+                now = System.nanoTime();
+            }
             float dt = Math.min(0.05f, (now - lastFrame) / 1.0e9f);
             lastFrame = now;
             time += dt;
