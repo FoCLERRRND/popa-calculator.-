@@ -42,14 +42,29 @@ export default {
       "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Admin-Password",
       "Content-Type": "application/json; charset=utf-8"
     };
+    const path = new URL(request.url).pathname;
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
+    if (request.method === "GET" && path === "/health") {
+      const status = { worker: "ok", dbBound: !!env.DB, authSecretConfigured: !!(env.AUTH_SECRET && env.AUTH_SECRET.length >= 32), groqConfigured: !!env.GROQ_API_KEY };
+      if (env.DB) {
+        try {
+          const table = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='users'").first();
+          status.usersTableReady = !!table;
+        } catch (e) {
+          status.usersTableReady = false;
+          console.error("Health D1 check failed:", e);
+        }
+      } else {
+        status.usersTableReady = false;
+      }
+      return json(status, 200, cors);
+    }
     if (request.method !== "POST") return json({ error: "Используй POST." }, 405, cors);
 
     try {
       const raw = await request.text();
       if (raw.length > 7_000_000) return json({ error: "Фото слишком большое. Выбери изображение поменьше." }, 413, cors);
       const body = JSON.parse(raw || "{}");
-      const path = new URL(request.url).pathname;
 
       if (path === "/auth/register" || path === "/auth/login" || path === "/admin/users") {
         if (!env.DB) return json({ error: "На сервере не подключена база данных D1. Сначала создай БД и привяжи её как DB." }, 503, cors);
@@ -70,8 +85,13 @@ export default {
         try {
           await env.DB.prepare("INSERT INTO users (id, first_name, username, password_hash, salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
             .bind(id, firstName, username, b64url(hash), b64url(salt), createdAt).run();
-        } catch (_) {
-          return json({ error: "Этот логин уже занят. Придумай другой." }, 409, cors);
+        } catch (dbError) {
+          const message = String(dbError && dbError.message || "");
+          console.error("Registration database insert failed:", dbError);
+          if (/unique constraint|users\.username/i.test(message)) {
+            return json({ error: "Этот логин уже занят. Придумай другой." }, 409, cors);
+          }
+          return json({ error: "Не удалось записать пользователя в D1. Проверь таблицу users и схему базы данных." }, 500, cors);
         }
         const token = await signToken({ sub: id, name: firstName, username, exp: Math.floor(Date.now()/1000) + 60*60*24*30 }, env.AUTH_SECRET);
         return json({ token, name: firstName, username }, 201, cors);
@@ -176,7 +196,9 @@ export default {
 
       return Response.json({ text: answer }, { headers: cors });
     } catch (error) {
-      return json({ error: "Ошибка обработки запроса. Проверь интернет и попробуй снова." }, 500, cors);
+      console.error("Worker request failed:", error);
+      const diagnostic = String(error && error.message || "Неизвестная ошибка").replace(/[\\r\\n]+/g, " ").slice(0, 240);
+      return json({ error: "Ошибка на сервере: " + diagnostic }, 500, cors);
     }
   }
 };
