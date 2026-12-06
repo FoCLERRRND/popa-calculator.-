@@ -854,10 +854,8 @@ public class MainActivity extends Activity {
         addHomeCard(body, "📐", "Геометрия", "Дано, найти, формулы и доказательства", () -> startMode("ПОМОЩНИК ПО ГЕОМЕТРИИ: выписывай дано и найти, подбирай теоремы и формулы, объясняй каждый шаг."));
         addHomeCard(body, "🎓", "Репетитор", "Объясняй темы простыми шагами", () -> startMode("РЕЖИМ РЕПЕТИТОРА: объясняй простыми словами и небольшими шагами, приводи пример и проверяй понимание."));
         addHomeCard(body, "▤", "Расписание уроков", "Уроки, кабинеты и расписание звонков", () -> showPage("schedule"));
-        addHomeCard(body, "▥", "Статистика", "Твоя активность в приложении", () -> showPage("stats"));
         addHomeCard(body, "📚", "Справочник формул", "Поиск по школьным темам", () -> showPage("reference"));
         addHomeCard(body, "✓", "Учебный планер", "Задания, оценки и напоминания", () -> showPage("planner"));
-        addHomeCard(body, "♞", "Шахматный клуб", "Задачи и тактика", () -> showPage("chess"));
     }
 
     private void buildHistoryPage() {
@@ -1238,18 +1236,6 @@ public class MainActivity extends Activity {
         }
         bellCountdownText.setText(countdown(Math.max(0, (target - minute) * 60L - second)));
     }
-
-    private void buildStatsPage() {
-        LinearLayout body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(3), dp(5), dp(3), 0);
-        pageContent.addView(body, new LinearLayout.LayoutParams(-1, -1));
-        addPageHeader("СТАТИСТИКА", "Твой прогресс в ПОПА");
-        addHomeCard(body, "＝", "Вычисления", String.valueOf(calculationHistory.size()) + " сохранено", () -> showPage("history"));
-        addHomeCard(body, "✦", "Сообщения ИИ", String.valueOf(chatHistory.size()) + " сообщений в истории", () -> openChat(null));
-        addHomeCard(body, "ƒx", "Научный режим", scientific ? "Включён" : "Выключен", () -> { scientific = !scientific; showPage("stats"); });
-    }
-
 
     private void buildReferencePage() {
         LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(4),dp(5),dp(4),dp(8));pageContent.addView(root,new LinearLayout.LayoutParams(-1,-1));
