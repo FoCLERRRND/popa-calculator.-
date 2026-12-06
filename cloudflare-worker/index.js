@@ -176,12 +176,6 @@ export default {
 
       return Response.json({ text: answer }, { headers: cors });
     } catch (error) {
-      return Response.json({ error: "Ошибка обработки запроса. Проверь интернет и попробуй снова." }, { status: 500, headers: cors });
-    }
-  }
-};
-
-    } catch (error) {
       return json({ error: "Ошибка обработки запроса. Проверь интернет и попробуй снова." }, 500, cors);
     }
   }
