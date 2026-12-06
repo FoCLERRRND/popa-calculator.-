@@ -89,8 +89,16 @@ public class MainActivity extends Activity {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
         d.setCornerRadius(dp(radius));
-        d.setStroke(dp(1), 0x557c725f);
+        d.setStroke(dp(1), 0x55777777);
         return d;
+    }
+
+    private Typeface loadAppTypeface(boolean bold) {
+        try {
+            return Typeface.createFromAsset(getAssets(), bold ? "fonts/Inter-SemiBold.ttf" : "fonts/Inter-Regular.ttf");
+        } catch (Exception ignored) {
+            return Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL);
+        }
     }
 
     private TextView text(String value, int size, int color, boolean bold) {
@@ -99,7 +107,7 @@ public class MainActivity extends Activity {
         t.setTextSize(size);
         t.setTextColor(color);
         t.setGravity(Gravity.CENTER);
-        t.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
+        t.setTypeface(loadAppTypeface(bold));
         return t;
     }
 
@@ -201,18 +209,18 @@ public class MainActivity extends Activity {
 
         LinearLayout brand = new LinearLayout(this);
         brand.setGravity(Gravity.CENTER_VERTICAL);
-        TextView logo = text("♟", 27, GOLD, true);
+        TextView logo = text("∑", 27, GOLD, true);
         logo.setBackground(tile(0xff292929, 14));
         brand.addView(logo, new LinearLayout.LayoutParams(dp(50), dp(50)));
         LinearLayout labels = new LinearLayout(this);
         labels.setOrientation(LinearLayout.VERTICAL);
         labels.setPadding(dp(12), 0, 0, 0);
         TextView name = text("ПОПА", 22, LIGHT, true); name.setGravity(Gravity.LEFT);
-        TextView tagline = text("CHESS MATH STUDIO", 10, GOLD, true); tagline.setGravity(Gravity.LEFT);
+        TextView tagline = text("AI MATH STUDIO", 10, GOLD, true); tagline.setGravity(Gravity.LEFT);
         tagline.setLetterSpacing(0.14f);
         labels.addView(name); labels.addView(tagline);
         brand.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView profile = text("♙", 22, GOLD, true);
+        TextView profile = text("◉", 22, GOLD, true);
         profile.setBackground(tile(0xff304638, 13));
         profile.setOnClickListener(v -> showPage("account"));
         brand.addView(profile, new LinearLayout.LayoutParams(dp(48), dp(48)));
@@ -411,7 +419,7 @@ public class MainActivity extends Activity {
         content.setGravity(Gravity.CENTER_HORIZONTAL);
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        TextView logo = text("♟", 54, GOLD, true);
+        TextView logo = text("∑", 54, GOLD, true);
         logo.setBackground(tile(0xff304638, 24));
         LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(dp(100), dp(100));
         logoLp.gravity = Gravity.CENTER_HORIZONTAL;
@@ -591,7 +599,7 @@ public class MainActivity extends Activity {
         pageContent.addView(panel, new LinearLayout.LayoutParams(-1, -1));
         LinearLayout heading = new LinearLayout(this);
         heading.setGravity(Gravity.CENTER_VERTICAL);
-        TextView icon = text("♟", 25, GOLD, true);
+        TextView icon = text("✦", 25, GOLD, true);
         icon.setBackground(tile(0xff304638, 12));
         heading.addView(icon, new LinearLayout.LayoutParams(dp(44), dp(44)));
         LinearLayout names = new LinearLayout(this);
@@ -724,7 +732,7 @@ public class MainActivity extends Activity {
     private void showClearHistoryDialog() {
         Dialog dialog=new Dialog(this);
         LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setGravity(Gravity.CENTER_HORIZONTAL);panel.setPadding(dp(24),dp(22),dp(24),dp(20));panel.setBackground(tile(0xff202020,28));
-        TextView icon=text("⌫",38,GOLD,true);panel.addView(icon,new LinearLayout.LayoutParams(-1,dp(56)));
+        TextView icon=text("⌫",38,GOLD,true);panel.addView(icon,new LinearLayout.LayoutParams(-1,dp(56)));icon.setRotation(-8f);icon.animate().rotation(8f).setDuration(420).withEndAction(()->icon.animate().rotation(-8f).setDuration(420).start()).start();
         TextView title=text("Очистить историю?",20,LIGHT,true);panel.addView(title);
         TextView detail=text("Все сохранённые вычисления будут удалены. Это действие нельзя отменить.",13,0xffa5a5a5,false);detail.setPadding(0,dp(8),0,dp(18));panel.addView(detail);
         TextView confirm=text("ОЧИСТИТЬ",12,INK,true);confirm.setBackground(tile(GOLD,18));panel.addView(confirm,new LinearLayout.LayoutParams(-1,dp(50)));
@@ -1256,7 +1264,8 @@ public class MainActivity extends Activity {
         TextView subtitle=text("Выбери, откуда загрузить задание",12,0xff9d9d9d,false);subtitle.setGravity(Gravity.LEFT);
         titleBox.addView(title);titleBox.addView(subtitle);top.addView(titleBox,new LinearLayout.LayoutParams(0,-2,1));
         TextView close=text("×",28,0xffaaaaaa,false);close.setOnClickListener(v->dialog.dismiss());top.addView(close,new LinearLayout.LayoutParams(dp(36),dp(36)));panel.addView(top);
-        TextView art=text("▧",58,GOLD,true);art.setBackground(tile(0xff292929,24));LinearLayout.LayoutParams artLp=new LinearLayout.LayoutParams(dp(104),dp(104));artLp.gravity=Gravity.CENTER_HORIZONTAL;artLp.setMargins(0,dp(18),0,dp(18));panel.addView(art,artLp);
+        TextView art=text("🤖",52,LIGHT,true);art.setBackground(tile(0xff292929,24));LinearLayout.LayoutParams artLp=new LinearLayout.LayoutParams(dp(104),dp(104));artLp.gravity=Gravity.CENTER_HORIZONTAL;artLp.setMargins(0,dp(18),0,dp(18));panel.addView(art,artLp);
+        art.animate().scaleX(1.07f).scaleY(1.07f).setDuration(850).withEndAction(() -> art.animate().scaleX(1f).scaleY(1f).setDuration(850).withEndAction(() -> { if (art.getParent()!=null) art.animate().scaleX(1.07f).scaleY(1.07f).setDuration(850).start(); }).start()).start();
         addPhotoChoice(panel,"▣","Сделать фото","Открыть камеру",()->{dialog.dismiss();takePhoto();});
         addPhotoChoice(panel,"▧","Выбрать из галереи","Загрузить изображение",()->{dialog.dismiss();chooseFromGallery();});
         TextView cancel=text("Отмена",13,0xffbdbdbd,true);cancel.setGravity(Gravity.CENTER);cancel.setBackground(tile(0xff292929,18));LinearLayout.LayoutParams cancelLp=new LinearLayout.LayoutParams(-1,dp(48));cancelLp.setMargins(0,dp(8),0,0);panel.addView(cancel,cancelLp);cancel.setOnClickListener(v->dialog.dismiss());
@@ -1732,7 +1741,7 @@ public class MainActivity extends Activity {
         messageBlock.setOrientation(LinearLayout.VERTICAL);
         messageBlock.setGravity(user ? Gravity.RIGHT : Gravity.LEFT);
 
-        TextView sender = text(user ? "ТЫ" : "♟  ПОПА ИИ", 10,
+        TextView sender = text(user ? "ТЫ" : "✦  ПОПА ИИ", 10,
             user ? 0xffc7a45b : 0xffc7bda9, true);
         sender.setGravity(user ? Gravity.RIGHT : Gravity.LEFT);
         LinearLayout.LayoutParams senderLp = new LinearLayout.LayoutParams(-1, dp(18));
@@ -1777,7 +1786,7 @@ public class MainActivity extends Activity {
     private void showTyping() {
         hideTyping();
         if (chatMessages == null) return;
-        typingIndicator = text("♟  ПОПА ИИ ПЕЧАТАЕТ...", 11, GOLD, true);
+        typingIndicator = text("✦  ПОПА ИИ ПЕЧАТАЕТ...", 11, GOLD, true);
         typingIndicator.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(30));
         lp.setMargins(dp(4), dp(2), 0, dp(4));
