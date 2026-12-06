@@ -48,6 +48,9 @@ import android.widget.*;
 import android.widget.FrameLayout;
 import java.util.Locale;
 import java.util.ArrayList;
+import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
 
 public class MainActivity extends Activity {
     private TextView display, expression;
@@ -85,23 +88,45 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         getWindow().setStatusBarColor(INK);
         getWindow().setNavigationBarColor(INK);
-        prefs = getSharedPreferences("popa_data", MODE_PRIVATE);
+        SharedPreferences legacyPrefs = getSharedPreferences("popa_data", MODE_PRIVATE);
         try {
             MasterKey masterKey = new MasterKey.Builder(this)
                 .setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build();
+            SharedPreferences encryptedDataPrefs = EncryptedSharedPreferences.create(
+                this, "popa_data_secure", masterKey,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+            );
             secureAuthPrefs = EncryptedSharedPreferences.create(
                 this, "popa_secure_auth", masterKey,
                 EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
                 EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
             );
+            SharedPreferences.Editor dataEditor = encryptedDataPrefs.edit();
             SharedPreferences.Editor secureEditor = secureAuthPrefs.edit();
-            for (String key : new String[]{"auth_token", "account_name", "account_username"}) {
-                if (!secureAuthPrefs.contains(key) && prefs.contains(key)) {
-                    secureEditor.putString(key, prefs.getString(key, ""));
+            for (Map.Entry<String, ?> entry : legacyPrefs.getAll().entrySet()) {
+                String key = entry.getKey();
+                Object value = entry.getValue();
+                if ("auth_token".equals(key) || "account_name".equals(key) || "account_username".equals(key)) {
+                    if (!secureAuthPrefs.contains(key) && value instanceof String) secureEditor.putString(key, (String) value);
+                    continue;
+                }
+                if (encryptedDataPrefs.contains(key) || value == null) continue;
+                if (value instanceof String) dataEditor.putString(key, (String) value);
+                else if (value instanceof Boolean) dataEditor.putBoolean(key, (Boolean) value);
+                else if (value instanceof Integer) dataEditor.putInt(key, (Integer) value);
+                else if (value instanceof Long) dataEditor.putLong(key, (Long) value);
+                else if (value instanceof Float) dataEditor.putFloat(key, (Float) value);
+                else if (value instanceof Set<?>) {
+                    Set<String> copied = new HashSet<>();
+                    for (Object item : (Set<?>) value) if (item instanceof String) copied.add((String) item);
+                    dataEditor.putStringSet(key, copied);
                 }
             }
+            dataEditor.apply();
             secureEditor.apply();
-            prefs.edit().remove("auth_token").remove("account_name").remove("account_username").apply();
+            prefs = encryptedDataPrefs;
+            legacyPrefs.edit().clear().apply();
         } catch (Exception securityError) {
             Toast.makeText(this, "Не удалось открыть защищённое хранилище. Обнови приложение и попробуй снова.", Toast.LENGTH_LONG).show();
             finish();
