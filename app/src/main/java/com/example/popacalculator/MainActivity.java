@@ -226,7 +226,6 @@ public class MainActivity extends Activity {
 
         atomView = new AtomGLSurfaceView(this);
         atomView.setModel(selected3dModel);
-        atomView.setBackgroundColor(0xff080d18);
         LinearLayout.LayoutParams sceneLp = new LinearLayout.LayoutParams(-1, 0, 1f);
         sceneLp.setMargins(0, dp(2), 0, dp(8));
         pageContent.addView(atomView, sceneLp);
