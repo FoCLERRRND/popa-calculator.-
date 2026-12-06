@@ -747,7 +747,7 @@ public class MainActivity extends Activity {
         if(adminProgressDialog.getWindow()!=null){adminProgressDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);adminProgressDialog.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels*.78f),-2);}
         new Thread(() -> {
             try {
-                JSONObject result=postWorkerJson("/admin/users",new JSONObject(),adminPassword,false);
+                JSONObject result=postWorkerJson("/admin/users",new JSONObject(),adminPassword,true);
                 JSONArray users=result.optJSONArray("users");
                 mainHandler.post(() -> { if(adminProgressDialog!=null&&adminProgressDialog.isShowing())adminProgressDialog.dismiss(); adminUsersData=users==null?new JSONArray():users; showPage("admin"); });
             } catch(Exception e) {
