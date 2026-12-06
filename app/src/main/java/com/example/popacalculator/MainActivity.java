@@ -139,14 +139,17 @@ public class MainActivity extends Activity {
         display = text(current, 48, LIGHT, true);
         display.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         display.setSingleLine(true);
-        root.addView(display, new LinearLayout.LayoutParams(-1, 0, 1));
+        root.addView(display, new LinearLayout.LayoutParams(-1, dp(88)));
 
         TextView motto = text("♜   CHESS CALCULATOR   ♞", 11, 0xffb7aa91, true);
         root.addView(motto, new LinearLayout.LayoutParams(-1, dp(25)));
 
         keys = new LinearLayout(this);
         keys.setOrientation(LinearLayout.VERTICAL);
-        root.addView(keys);
+        ScrollView keyScroll = new ScrollView(this);
+        keyScroll.setFillViewport(false);
+        keyScroll.addView(keys);
+        root.addView(keyScroll, new LinearLayout.LayoutParams(-1, 0, 1));
         buildKeys();
     }
 
@@ -154,11 +157,9 @@ public class MainActivity extends Activity {
         keys.removeAllViews();
         if (scientific) {
             addRow(new String[]{"sin","cos","tan","√"});
-            addRow(new String[]{"asin","acos","atan","∛"});
-            addRow(new String[]{"ln","log","10ˣ","e"});
-            addRow(new String[]{"x²","x³","1/x","|x|"});
-            addRow(new String[]{"!","π","(",")"});
-            addRow(new String[]{"^","÷","%","AC"});
+            addRow(new String[]{"ln","log","10ˣ","π"});
+            addRow(new String[]{"x²","x³","∛","!"});
+            addRow(new String[]{"1/x","|x|","e","^"});
         }
         addRow(new String[]{"AC","+/-","%","÷"});
         addRow(new String[]{"7","8","9","×"});
@@ -345,8 +346,8 @@ public class MainActivity extends Activity {
             item.put("role", role);
             item.put("content", content);
             chatHistory.add(item);
-            saveChatHistory();
             while (chatHistory.size() > 12) chatHistory.remove(0);
+            saveChatHistory();
         } catch (Exception ignored) { }
     }
 
@@ -367,11 +368,16 @@ public class MainActivity extends Activity {
     private void showTools() {
         String[] options={"✓ Проверить моё решение","📐 Помощник по геометрии","🎓 Режим репетитора","📈 Построить график","🕘 История вычислений","📊 Статистика"};
         new AlertDialog.Builder(this).setTitle("Инструменты ПОПА").setItems(options,(d,w)->{
-            if(w==0) openChat("РЕЖИМ ПРОВЕРКИ. Независимо проверь присланное решение, найди ошибки, объясни исправления и покажи правильное решение. Если всё верно, подтверди и обоснуй.");
-            else if(w==1) openChat("ПОМОЩНИК ПО ГЕОМЕТРИИ. Выписывай дано и найти, подбирай теоремы и формулы, объясняй каждый шаг и проверяй единицы измерения.");
-            else if(w==2) openChat("РЕЖИМ РЕПЕТИТОРА. Объясняй простыми словами и небольшими шагами: идея, обозначения, пример, затем короткое закрепление. Не пропускай вычисления.");
+            if(w==0) startMode("ПРОВЕРКА РЕШЕНИЯ: независимо проверь моё решение, найди ошибки, объясни исправления и покажи правильный ход. Если всё верно, подтверди и обоснуй.");
+            else if(w==1) startMode("ПОМОЩНИК ПО ГЕОМЕТРИИ: выписывай дано и найти, подбирай теоремы и формулы, объясняй каждый шаг и проверяй единицы измерения.");
+            else if(w==2) startMode("РЕЖИМ РЕПЕТИТОРА: объясняй простыми словами и небольшими шагами, сначала идею и обозначения, затем пример и короткое закрепление. Не пропускай вычисления.");
             else if(w==3) showGraphDialog(); else if(w==4) showCalculationHistory(); else showStatistics();
         }).show();
+    }
+    private void startMode(String prompt) {
+        openChat(null);
+        appendChatMessage("user", prompt);
+        sendChatMessage(prompt);
     }
     private void showCalculationHistory() {
         if(calculationHistory.isEmpty()){new AlertDialog.Builder(this).setTitle("История").setMessage("Пока нет сохранённых вычислений.").setPositiveButton("ОК",null).show();return;}
@@ -398,7 +404,7 @@ public class MainActivity extends Activity {
     }
     private class GraphView extends View {
         final String formula; final Paint paint=new Paint(3);
-        GraphView(Activity a,String f){super(a);formula=f;setBackgroundColor(0xfff5f0e5);}
+        GraphView(Activity a,String f){super(a);formula=f;setBackgroundColor(0xfff5f0e5);setMinimumHeight(dp(360));setMinimumWidth(dp(300));}
         @Override protected void onDraw(Canvas c){
             super.onDraw(c);float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;float cx=w/2,cy=h/2,scale=Math.min(w,h)/12f;
             paint.setColor(0xffd9d2c4);paint.setStrokeWidth(1);
@@ -415,7 +421,7 @@ public class MainActivity extends Activity {
     }
     private static class ExpressionParser {
         final String s;final double x;int pos=0;
-        ExpressionParser(String s,double x){this.s=s.replace("×","*").replace("÷","/").replace("−","-");this.x=x;}
+        ExpressionParser(String s,double x){this.s=s.replace("×","*").replace("÷","/").replace("−","-").replace("√(","sqrt(");this.x=x;}
         double parse(){double v=expr();skip();if(pos<s.length())throw new IllegalArgumentException();return v;}
         void skip(){while(pos<s.length()&&Character.isWhitespace(s.charAt(pos)))pos++;}
         boolean eat(char c){skip();if(pos<s.length()&&s.charAt(pos)==c){pos++;return true;}return false;}
