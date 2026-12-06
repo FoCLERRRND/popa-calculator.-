@@ -1,35 +1,114 @@
+function b64url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+}
+function fromB64url(value) {
+  const padded = value.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((value.length + 3) % 4);
+  const binary = atob(padded);
+  return Uint8Array.from(binary, c => c.charCodeAt(0));
+}
+async function passwordHash(password, salt) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 120000, hash: "SHA-256" }, key, 256);
+  return new Uint8Array(bits);
+}
+async function signToken(payload, secret) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const body = b64url(new TextEncoder().encode(JSON.stringify(payload)));
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body));
+  return body + "." + b64url(new Uint8Array(signature));
+}
+async function verifyToken(token, secret) {
+  try {
+    const [body, signature] = String(token || "").split(".");
+    if (!body || !signature) return null;
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+    const valid = await crypto.subtle.verify("HMAC", key, fromB64url(signature), new TextEncoder().encode(body));
+    if (!valid) return null;
+    const payload = JSON.parse(new TextDecoder().decode(fromB64url(body)));
+    if (!payload.exp || payload.exp < Date.now() / 1000) return null;
+    return payload;
+  } catch (_) { return null; }
+}
+function json(data, status, cors) {
+  return Response.json(data, { status: status || 200, headers: cors });
+}
 export default {
   async fetch(request, env) {
     const cors = {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Admin-Password",
       "Content-Type": "application/json; charset=utf-8"
     };
-
-    if (request.method === "OPTIONS") {
-      return new Response(null, { headers: cors });
-    }
-    if (request.method !== "POST") {
-      return Response.json({ error: "Используй POST." }, { status: 405, headers: cors });
-    }
-    if (!env.GROQ_API_KEY) {
-      return Response.json({ error: "На сервере не настроен ключ Groq." }, { status: 503, headers: cors });
-    }
+    if (request.method === "OPTIONS") return new Response(null, { headers: cors });
+    if (request.method !== "POST") return json({ error: "Используй POST." }, 405, cors);
 
     try {
       const raw = await request.text();
-      if (raw.length > 7_000_000) {
-        return Response.json({ error: "Фото слишком большое. Выбери изображение поменьше." }, { status: 413, headers: cors });
+      if (raw.length > 7_000_000) return json({ error: "Фото слишком большое. Выбери изображение поменьше." }, 413, cors);
+      const body = JSON.parse(raw || "{}");
+      const path = new URL(request.url).pathname;
+
+      if (path === "/auth/register" || path === "/auth/login" || path === "/admin/users") {
+        if (!env.DB) return json({ error: "На сервере не подключена база данных D1. Сначала создай БД и привяжи её как DB." }, 503, cors);
+        if (!env.AUTH_SECRET || env.AUTH_SECRET.length < 32) return json({ error: "На сервере не настроен AUTH_SECRET." }, 503, cors);
       }
 
-      const body = JSON.parse(raw);
+      if (path === "/auth/register") {
+        const firstName = String(body.firstName || "").trim();
+        const username = String(body.username || "").trim().toLowerCase();
+        const password = String(body.password || "");
+        if (firstName.length < 1 || firstName.length > 30) return json({ error: "Имя должно содержать от 1 до 30 символов." }, 400, cors);
+        if (!/^[a-z0-9_]{3,20}$/.test(username)) return json({ error: "Логин: 3–20 символов, только латинские буквы, цифры и _." }, 400, cors);
+        if (password.length < 8 || password.length > 64) return json({ error: "Пароль должен содержать от 8 до 64 символов." }, 400, cors);
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const hash = await passwordHash(password, salt);
+        const id = crypto.randomUUID();
+        const createdAt = new Date().toISOString();
+        try {
+          await env.DB.prepare("INSERT INTO users (id, first_name, username, password_hash, salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+            .bind(id, firstName, username, b64url(hash), b64url(salt), createdAt).run();
+        } catch (_) {
+          return json({ error: "Этот логин уже занят. Придумай другой." }, 409, cors);
+        }
+        const token = await signToken({ sub: id, name: firstName, username, exp: Math.floor(Date.now()/1000) + 60*60*24*30 }, env.AUTH_SECRET);
+        return json({ token, name: firstName, username }, 201, cors);
+      }
+
+      if (path === "/auth/login") {
+        const username = String(body.username || "").trim().toLowerCase();
+        const password = String(body.password || "");
+        const user = await env.DB.prepare("SELECT id, first_name, username, password_hash, salt FROM users WHERE username = ?").bind(username).first();
+        if (!user) return json({ error: "Неверный логин или пароль." }, 401, cors);
+        const actual = await passwordHash(password, fromB64url(user.salt));
+        if (b64url(actual) !== user.password_hash) return json({ error: "Неверный логин или пароль." }, 401, cors);
+        const token = await signToken({ sub: user.id, name: user.first_name, username: user.username, exp: Math.floor(Date.now()/1000) + 60*60*24*30 }, env.AUTH_SECRET);
+        return json({ token, name: user.first_name, username: user.username }, 200, cors);
+      }
+
+      if (path === "/admin/users") {
+        const supplied = request.headers.get("X-Admin-Password") || "";
+        if (!env.ADMIN_PASSWORD || supplied.length < 1 || supplied !== env.ADMIN_PASSWORD) {
+          return json({ error: "Неверный пароль администратора." }, 403, cors);
+        }
+        const result = await env.DB.prepare("SELECT first_name AS name, username, created_at AS createdAt FROM users ORDER BY created_at DESC LIMIT 200").all();
+        return json({ users: result.results || [] }, 200, cors);
+      }
+
+      if (!env.DB || !env.AUTH_SECRET) return json({ error: "Сервис авторизации временно недоступен. Проверь настройки D1 и AUTH_SECRET." }, 503, cors);
+      const authHeader = request.headers.get("Authorization") || "";
+      const session = await verifyToken(authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "", env.AUTH_SECRET);
+      if (!session) return json({ error: "Сессия истекла. Войди в приложение заново." }, 401, cors);
+      if (!env.GROQ_API_KEY) return json({ error: "На сервере не настроен ключ Groq." }, 503, cors);
+
       const mimeType = body.mimeType;
       const imageBase64 = body.imageBase64;
       const hasImage = typeof imageBase64 === "string" && imageBase64.length > 0;
       if (hasImage && (!["image/jpeg", "image/png", "image/webp"].includes(mimeType) ||
           imageBase64.length < 20 || imageBase64.length > 6_500_000)) {
-        return Response.json({ error: "Не удалось прочитать изображение. Выбери JPG, PNG или WebP." }, { status: 400, headers: cors });
+        return json({ error: "Не удалось прочитать изображение. Выбери JPG, PNG или WebP." }, 400, cors);
       }
 
       const history = Array.isArray(body.history) ? body.history
@@ -98,6 +177,12 @@ export default {
       return Response.json({ text: answer }, { headers: cors });
     } catch (error) {
       return Response.json({ error: "Ошибка обработки запроса. Проверь интернет и попробуй снова." }, { status: 500, headers: cors });
+    }
+  }
+};
+
+    } catch (error) {
+      return json({ error: "Ошибка обработки запроса. Проверь интернет и попробуй снова." }, 500, cors);
     }
   }
 };
