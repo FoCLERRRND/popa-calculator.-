@@ -1,6 +1,7 @@
 package com.example.popacalculator;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.app.AlertDialog;
 import android.app.ProgressDialog;
 import android.content.Intent;
@@ -61,10 +62,12 @@ public class MainActivity extends Activity {
     private boolean registerMode = false;
     private static final String SOLVER_URL = "https://popa-math-solver.bust1516.workers.dev";
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private static final int LIGHT = 0xffeee6d5;
-    private static final int DARK = 0xff34483d;
-    private static final int GOLD = 0xffc7a45b;
-    private static final int INK = 0xff18231e;
+    private static final int LIGHT = 0xfff4f4f4;
+    private static final int DARK = 0xff242424;
+    private static final int GOLD = 0xffc4c4c4;
+    private static final int INK = 0xff101010;
+    private JSONArray adminUsersData = new JSONArray();
+    private Dialog adminProgressDialog;
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
@@ -96,7 +99,7 @@ public class MainActivity extends Activity {
         t.setTextSize(size);
         t.setTextColor(color);
         t.setGravity(Gravity.CENTER);
-        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        t.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
         return t;
     }
 
@@ -126,7 +129,7 @@ public class MainActivity extends Activity {
         bottomNav.setOrientation(LinearLayout.HORIZONTAL);
         bottomNav.setGravity(Gravity.CENTER);
         bottomNav.setPadding(dp(4), dp(5), dp(4), dp(2));
-        bottomNav.setBackground(tile(0xff202e26, 18));
+        bottomNav.setBackground(tile(0xff1a1a1a, 18));
         appRoot.addView(bottomNav, new LinearLayout.LayoutParams(-1, dp(62)));
         setContentView(appRoot);
         showPage("home");
@@ -146,6 +149,7 @@ public class MainActivity extends Activity {
         else if ("schedule".equals(page)) buildSchedulePage(-1);
         else if ("bells".equals(page)) buildBellPage();
         else if ("account".equals(page)) buildAccountPage();
+        else if ("admin".equals(page)) buildAdminPage();
         else if ("reference".equals(page)) buildReferencePage();
         else if ("planner".equals(page)) buildPlannerPage();
         else if ("chess".equals(page)) buildChessPage();
@@ -169,7 +173,7 @@ public class MainActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(15), dp(14), dp(12), dp(12));
-        card.setBackground(tile(0xff26392f, 17));
+        card.setBackground(tile(0xff202020, 17));
         TextView glyph = text(icon, 25, GOLD, true);
         glyph.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
         card.addView(glyph, new LinearLayout.LayoutParams(-1, dp(37)));
@@ -198,7 +202,7 @@ public class MainActivity extends Activity {
         LinearLayout brand = new LinearLayout(this);
         brand.setGravity(Gravity.CENTER_VERTICAL);
         TextView logo = text("♟", 27, GOLD, true);
-        logo.setBackground(tile(0xff304638, 14));
+        logo.setBackground(tile(0xff292929, 14));
         brand.addView(logo, new LinearLayout.LayoutParams(dp(50), dp(50)));
         LinearLayout labels = new LinearLayout(this);
         labels.setOrientation(LinearLayout.VERTICAL);
@@ -301,7 +305,7 @@ public class MainActivity extends Activity {
         admin.setOnClickListener(v -> showAdminPasswordDialog());
         box.addView(admin, new LinearLayout.LayoutParams(-1, dp(52)));
         TextView logout = text("ВЫЙТИ ИЗ АККАУНТА", 12, LIGHT, true);
-        logout.setBackground(tile(0xff49352e, 12));
+        logout.setBackground(tile(0xff303030, 12));
         logout.setOnClickListener(v -> {
             prefs.edit().remove("auth_token").remove("account_name").remove("account_username").apply();
             authToken = ""; accountName = ""; accountUsername = "";
@@ -313,59 +317,85 @@ public class MainActivity extends Activity {
     }
 
     private void showAdminPasswordDialog() {
-        EditText password = new EditText(this);
-        password.setSingleLine(true);
-        password.setInputType(129);
-        password.setHint("Пароль администратора");
-        password.setTextColor(LIGHT);
-        password.setHintTextColor(0xffb7aa91);
-        password.setPadding(dp(12), dp(10), dp(12), dp(10));
-        password.setBackground(tile(DARK, 10));
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setPadding(dp(18), dp(8), dp(18), dp(4));
-        wrap.addView(password, new LinearLayout.LayoutParams(-1, dp(50)));
-        new AlertDialog.Builder(this).setTitle("Доступ администратора")
-            .setMessage("Введи секретный пароль администратора, который будет задан в настройках Cloudflare.")
-            .setView(wrap)
-            .setPositiveButton("Открыть", (d, w) -> loadAdminUsers(password.getText().toString()))
-            .setNegativeButton("Отмена", null).show();
+        Dialog dialog = new Dialog(this);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(24), dp(24), dp(24), dp(20));
+        panel.setBackground(tile(0xff1d1d1d, 28));
+        TextView icon = text("⌘", 34, GOLD, true); icon.setGravity(Gravity.LEFT); panel.addView(icon);
+        TextView title = text("Панель администратора", 21, LIGHT, true); title.setGravity(Gravity.LEFT); panel.addView(title);
+        TextView subtitle = text("Введи пароль доступа, чтобы открыть список пользователей.", 13, 0xffa5a5a5, false);
+        subtitle.setGravity(Gravity.LEFT); subtitle.setPadding(0, dp(5), 0, dp(18)); panel.addView(subtitle);
+        EditText password = new EditText(this); password.setSingleLine(true); password.setInputType(129);
+        password.setHint("Пароль администратора"); password.setTextColor(LIGHT); password.setHintTextColor(0xff888888);
+        password.setPadding(dp(16), dp(12), dp(16), dp(12)); password.setBackground(tile(0xff292929, 18));
+        panel.addView(password, new LinearLayout.LayoutParams(-1, dp(54)));
+        TextView open = text("ОТКРЫТЬ ПАНЕЛЬ", 13, INK, true); open.setBackground(tile(GOLD, 18));
+        LinearLayout.LayoutParams openLp = new LinearLayout.LayoutParams(-1, dp(52)); openLp.setMargins(0, dp(16), 0, dp(8)); panel.addView(open, openLp);
+        TextView cancel = text("Отмена", 13, 0xffbdbdbd, true); cancel.setBackground(tile(0xff292929, 18)); panel.addView(cancel, new LinearLayout.LayoutParams(-1, dp(48)));
+        open.setOnClickListener(v -> { String value=password.getText().toString(); dialog.dismiss(); loadAdminUsers(value); });
+        cancel.setOnClickListener(v -> dialog.dismiss());
+        dialog.setContentView(panel); dialog.show();
+        if (dialog.getWindow()!=null) { dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent); dialog.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels*.88f), -2); }
+        panel.setAlpha(0f); panel.setScaleX(.94f); panel.setScaleY(.94f); panel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220).start();
     }
 
     private void loadAdminUsers(String adminPassword) {
-        ProgressDialog progress = new ProgressDialog(this);
-        progress.setMessage("Загружаем список пользователей...");
-        progress.setCancelable(false);
-        progress.show();
+        adminProgressDialog = new Dialog(this);
+        LinearLayout loading = new LinearLayout(this); loading.setOrientation(LinearLayout.VERTICAL); loading.setGravity(Gravity.CENTER);
+        loading.setPadding(dp(28),dp(26),dp(28),dp(26)); loading.setBackground(tile(0xff202020,24));
+        loading.addView(new ProgressBar(this),new LinearLayout.LayoutParams(dp(42),dp(42)));
+        TextView label=text("Загружаем пользователей…",14,LIGHT,true);
+        LinearLayout.LayoutParams labelLp=new LinearLayout.LayoutParams(-1,-2); labelLp.setMargins(0,dp(14),0,0); loading.addView(label,labelLp);
+        adminProgressDialog.setContentView(loading); adminProgressDialog.setCancelable(false); adminProgressDialog.show();
+        if(adminProgressDialog.getWindow()!=null){adminProgressDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);adminProgressDialog.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels*.78f),-2);}
         new Thread(() -> {
             try {
-                JSONObject result = postWorkerJson("/admin/users", new JSONObject(), adminPassword, false);
-                JSONArray users = result.optJSONArray("users");
-                StringBuilder list = new StringBuilder();
-                if (users == null || users.length() == 0) list.append("Пока никто не зарегистрировался.");
-                else {
-                    list.append("Всего пользователей: ").append(users.length()).append("\n\n");
-                    for (int i = 0; i < users.length(); i++) {
-                        JSONObject user = users.getJSONObject(i);
-                        String date = user.optString("createdAt", "");
-                        list.append(i + 1).append(". ").append(user.optString("name", "Без имени"))
-                            .append("  (@").append(user.optString("username", "")).append(")\n")
-                            .append(date.replace("T", " ").replace("Z", " UTC")).append("\n\n");
-                    }
-                }
-                String message = list.toString();
-                mainHandler.post(() -> {
-                    progress.dismiss();
-                    new AlertDialog.Builder(this).setTitle("Зарегистрированные пользователи")
-                        .setMessage(message).setPositiveButton("Закрыть", null).show();
-                });
-            } catch (Exception e) {
-                String error = e.getMessage() == null ? "Не удалось загрузить список." : e.getMessage();
-                mainHandler.post(() -> {
-                    progress.dismiss();
-                    new AlertDialog.Builder(this).setTitle("Ошибка").setMessage(error).setPositiveButton("ОК", null).show();
-                });
+                JSONObject result=postWorkerJson("/admin/users",new JSONObject(),adminPassword,false);
+                JSONArray users=result.optJSONArray("users");
+                mainHandler.post(() -> { if(adminProgressDialog!=null&&adminProgressDialog.isShowing())adminProgressDialog.dismiss(); adminUsersData=users==null?new JSONArray():users; showPage("admin"); });
+            } catch(Exception e) {
+                String error=e.getMessage()==null?"Не удалось загрузить список.":e.getMessage();
+                mainHandler.post(() -> {if(adminProgressDialog!=null&&adminProgressDialog.isShowing())adminProgressDialog.dismiss();showStyledMessage("Не удалось открыть панель",error);});
             }
         }).start();
+    }
+
+    private void buildAdminPage() {
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(4),dp(8),dp(4),dp(24));scroll.addView(root);
+        pageContent.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
+        addPageHeader("АДМИНИСТРАТОР","Управление аккаунтами ПОПА");
+        LinearLayout summary=new LinearLayout(this);summary.setOrientation(LinearLayout.VERTICAL);summary.setPadding(dp(20),dp(18),dp(20),dp(18));summary.setBackground(tile(0xff202020,24));
+        TextView count=text(String.valueOf(adminUsersData.length()),32,LIGHT,true);count.setGravity(Gravity.LEFT);
+        TextView caption=text("ЗАРЕГИСТРИРОВАННЫХ ПОЛЬЗОВАТЕЛЕЙ",10,0xffa0a0a0,true);caption.setGravity(Gravity.LEFT);
+        summary.addView(count);summary.addView(caption);root.addView(summary);
+        TextView section=text("ПОЛЬЗОВАТЕЛИ",11,GOLD,true);section.setGravity(Gravity.LEFT);section.setPadding(dp(4),dp(22),0,dp(8));root.addView(section);
+        if(adminUsersData.length()==0){TextView empty=text("Пока никто не зарегистрировался.",14,0xffaaaaaa,false);empty.setPadding(dp(16),dp(22),dp(16),dp(22));empty.setBackground(tile(0xff202020,22));root.addView(empty);}
+        else for(int i=0;i<adminUsersData.length();i++){
+            JSONObject user=adminUsersData.optJSONObject(i);if(user==null)continue;
+            LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(dp(14),dp(13),dp(14),dp(13));card.setBackground(tile(0xff202020,20));
+            String person=user.optString("name","Без имени");TextView avatar=text(person.substring(0,1).toUpperCase(Locale.ROOT),18,INK,true);avatar.setBackground(tile(GOLD,24));card.addView(avatar,new LinearLayout.LayoutParams(dp(42),dp(42)));
+            LinearLayout details=new LinearLayout(this);details.setOrientation(LinearLayout.VERTICAL);details.setPadding(dp(12),0,0,0);
+            TextView name=text(person,15,LIGHT,true);name.setGravity(Gravity.LEFT);
+            TextView login=text("@"+user.optString("username",""),12,0xffa0a0a0,false);login.setGravity(Gravity.LEFT);
+            TextView created=text(user.optString("createdAt","").replace("T"," ").replace("Z"," UTC"),10,0xff777777,false);created.setGravity(Gravity.LEFT);
+            details.addView(name);details.addView(login);details.addView(created);card.addView(details,new LinearLayout.LayoutParams(0,-2,1));
+            LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.setMargins(0,0,0,dp(8));root.addView(card,cp);
+            card.setAlpha(0f);card.setTranslationY(dp(12));card.animate().alpha(1f).translationY(0).setStartDelay(i*45L).setDuration(230).start();
+        }
+        TextView refresh=text("ОБНОВИТЬ СПИСОК",12,INK,true);refresh.setBackground(tile(GOLD,18));LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(50));rp.setMargins(0,dp(14),0,dp(8));root.addView(refresh,rp);refresh.setOnClickListener(v->showAdminPasswordDialog());
+        TextView back=text("НАЗАД В ПРОФИЛЬ",12,LIGHT,true);back.setBackground(tile(0xff292929,18));root.addView(back,new LinearLayout.LayoutParams(-1,dp(48)));back.setOnClickListener(v->showPage("account"));
+    }
+
+    private void showStyledMessage(String title, String message) {
+        Dialog dialog=new Dialog(this);
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(22),dp(22),dp(22),dp(18));panel.setBackground(tile(0xff202020,24));
+        TextView heading=text(title,19,LIGHT,true);heading.setGravity(Gravity.LEFT);panel.addView(heading);
+        TextView body=text(message,13,0xffaaaaaa,false);body.setGravity(Gravity.LEFT);body.setPadding(0,dp(8),0,dp(18));panel.addView(body);
+        TextView ok=text("ПОНЯТНО",12,INK,true);ok.setBackground(tile(GOLD,16));panel.addView(ok,new LinearLayout.LayoutParams(-1,dp(48)));ok.setOnClickListener(v->dialog.dismiss());
+        dialog.setContentView(panel);dialog.show();if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);dialog.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels*.86f),-2);}
+        panel.setAlpha(0f);panel.setScaleX(.95f);panel.setScaleY(.95f);panel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(200).start();
     }
 
     private void showAuthScreen(boolean register) {
@@ -583,7 +613,7 @@ public class MainActivity extends Activity {
         chatMessages.setOrientation(LinearLayout.VERTICAL);
         chatScroll = new ScrollView(this);
         chatScroll.setFillViewport(true);
-        chatScroll.setBackground(tile(0xff1d2a23, 16));
+        chatScroll.setBackground(tile(0xff191919, 16));
         chatScroll.addView(chatMessages);
         LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(-1, 0, 1);
         scrollLp.setMargins(0, dp(9), 0, dp(9));
@@ -683,15 +713,26 @@ public class MainActivity extends Activity {
             }
         }
         TextView clear = text("ОЧИСТИТЬ ИСТОРИЮ", 12, GOLD, true);
-        clear.setBackground(tile(DARK, 10));
-        clear.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("Очистить историю?").setPositiveButton("Очистить", (d,w) -> {
-            calculationHistory.clear(); prefs.edit().remove("calc_history").apply(); showPage("history");
-        }).setNegativeButton("Отмена", null).show());
+        clear.setBackground(tile(DARK, 18));
+        clear.setOnClickListener(v -> showClearHistoryDialog());
         LinearLayout.LayoutParams clearLp = new LinearLayout.LayoutParams(-1, dp(44));
         clearLp.setMargins(0, dp(10), 0, 0);
         body.addView(clear, clearLp);
     }
 
+
+    private void showClearHistoryDialog() {
+        Dialog dialog=new Dialog(this);
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setGravity(Gravity.CENTER_HORIZONTAL);panel.setPadding(dp(24),dp(22),dp(24),dp(20));panel.setBackground(tile(0xff202020,28));
+        TextView icon=text("⌫",38,GOLD,true);panel.addView(icon,new LinearLayout.LayoutParams(-1,dp(56)));
+        TextView title=text("Очистить историю?",20,LIGHT,true);panel.addView(title);
+        TextView detail=text("Все сохранённые вычисления будут удалены. Это действие нельзя отменить.",13,0xffa5a5a5,false);detail.setPadding(0,dp(8),0,dp(18));panel.addView(detail);
+        TextView confirm=text("ОЧИСТИТЬ",12,INK,true);confirm.setBackground(tile(GOLD,18));panel.addView(confirm,new LinearLayout.LayoutParams(-1,dp(50)));
+        TextView cancel=text("Отмена",13,LIGHT,true);cancel.setBackground(tile(0xff2b2b2b,18));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,dp(48));cp.setMargins(0,dp(8),0,0);panel.addView(cancel,cp);
+        confirm.setOnClickListener(v->{calculationHistory.clear();prefs.edit().remove("calc_history").apply();dialog.dismiss();showPage("history");});cancel.setOnClickListener(v->dialog.dismiss());
+        dialog.setContentView(panel);dialog.show();if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);dialog.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels*.88f),-2);}
+        panel.setAlpha(0f);panel.setScaleX(.92f);panel.setScaleY(.92f);panel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(240).start();
+    }
 
     private void buildSchedulePage(int selectedDay) {
         final String[] days = {"ПОНЕДЕЛЬНИК", "ВТОРНИК", "СРЕДА", "ЧЕТВЕРГ", "ПЯТНИЦА"};
@@ -1207,13 +1248,30 @@ public class MainActivity extends Activity {
     }
 
     private void choosePhoto() {
-        new AlertDialog.Builder(this)
-            .setTitle("Добавить пример")
-            .setItems(new String[]{"📷  Сфотографировать", "▧  Выбрать из галереи"}, (dialog, which) -> {
-                if (which == 0) takePhoto();
-                else chooseFromGallery();
-            })
-            .show();
+        Dialog dialog=new Dialog(this);
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(22),dp(20),dp(22),dp(18));panel.setBackground(tile(0xff1d1d1d,28));
+        LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout titleBox=new LinearLayout(this);titleBox.setOrientation(LinearLayout.VERTICAL);
+        TextView title=text("Решить по фото",21,LIGHT,true);title.setGravity(Gravity.LEFT);
+        TextView subtitle=text("Выбери, откуда загрузить задание",12,0xff9d9d9d,false);subtitle.setGravity(Gravity.LEFT);
+        titleBox.addView(title);titleBox.addView(subtitle);top.addView(titleBox,new LinearLayout.LayoutParams(0,-2,1));
+        TextView close=text("×",28,0xffaaaaaa,false);close.setOnClickListener(v->dialog.dismiss());top.addView(close,new LinearLayout.LayoutParams(dp(36),dp(36)));panel.addView(top);
+        TextView art=text("▧",58,GOLD,true);art.setBackground(tile(0xff292929,24));LinearLayout.LayoutParams artLp=new LinearLayout.LayoutParams(dp(104),dp(104));artLp.gravity=Gravity.CENTER_HORIZONTAL;artLp.setMargins(0,dp(18),0,dp(18));panel.addView(art,artLp);
+        addPhotoChoice(panel,"▣","Сделать фото","Открыть камеру",()->{dialog.dismiss();takePhoto();});
+        addPhotoChoice(panel,"▧","Выбрать из галереи","Загрузить изображение",()->{dialog.dismiss();chooseFromGallery();});
+        TextView cancel=text("Отмена",13,0xffbdbdbd,true);cancel.setGravity(Gravity.CENTER);cancel.setBackground(tile(0xff292929,18));LinearLayout.LayoutParams cancelLp=new LinearLayout.LayoutParams(-1,dp(48));cancelLp.setMargins(0,dp(8),0,0);panel.addView(cancel,cancelLp);cancel.setOnClickListener(v->dialog.dismiss());
+        dialog.setContentView(panel);dialog.show();if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);dialog.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels*.9f),-2);}
+        panel.setAlpha(0f);panel.setTranslationY(dp(20));panel.animate().alpha(1f).translationY(0).setDuration(280).start();
+    }
+
+    private void addPhotoChoice(LinearLayout panel,String glyph,String title,String subtitle,Runnable action) {
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(14),dp(11),dp(14),dp(11));row.setBackground(tile(0xff292929,18));
+        TextView icon=text(glyph,23,GOLD,true);icon.setBackground(tile(0xff383838,16));row.addView(icon,new LinearLayout.LayoutParams(dp(46),dp(46)));
+        LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);labels.setPadding(dp(12),0,0,0);
+        TextView name=text(title,14,LIGHT,true);name.setGravity(Gravity.LEFT);TextView desc=text(subtitle,11,0xff999999,false);desc.setGravity(Gravity.LEFT);
+        labels.addView(name);labels.addView(desc);row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));row.addView(text("›",27,0xffaaaaaa,false));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,0,0,dp(9));panel.addView(row,lp);
+        row.setOnClickListener(v->action.run());row.setAlpha(0f);row.setTranslationY(dp(10));row.animate().alpha(1f).translationY(0).setStartDelay(panel.getChildCount()*45L).setDuration(230).start();
     }
 
     private void chooseFromGallery() {
