@@ -1,0 +1,21 @@
+name: POPA Security Checks
+
+on:
+  push:
+    paths:
+      - 'cloudflare-worker/**'
+      - '.github/workflows/security-checks.yml'
+  workflow_dispatch:
+
+jobs:
+  worker-and-database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Check Worker JavaScript syntax
+        run: node --check cloudflare-worker/index.js
+      - name: Test fresh and existing D1 schemas
+        run: python cloudflare-worker/test_security_schema.py
