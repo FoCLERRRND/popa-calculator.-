@@ -3,7 +3,6 @@ package com.example.popacalculator;
 import android.app.Activity;
 import android.app.Dialog;
 import android.app.AlertDialog;
-import android.app.ProgressDialog;
 import android.content.Intent;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -89,6 +88,34 @@ public class MainActivity extends Activity {
         accountName = prefs.getString("account_name", "");
         accountUsername = prefs.getString("account_username", "");
         if (authToken.isEmpty()) showAuthScreen(false); else build();
+    }
+
+    private Dialog showPopaProgress(String message) {
+        Dialog dialog = new Dialog(this);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setGravity(Gravity.CENTER);
+        panel.setPadding(dp(26), dp(24), dp(26), dp(22));
+        panel.setBackground(tile(0xff151d2b, 24));
+        ProgressBar spinner = new ProgressBar(this);
+        spinner.setIndeterminate(true);
+        panel.addView(spinner, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        TextView label = text(message, 13, LIGHT, true);
+        label.setGravity(Gravity.CENTER);
+        label.setPadding(0, dp(16), 0, 0);
+        panel.addView(label, new LinearLayout.LayoutParams(-1, -2));
+        dialog.setContentView(panel);
+        dialog.setCancelable(false);
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels * .84f), -2);
+        }
+        panel.setAlpha(0f);
+        panel.setScaleX(.96f);
+        panel.setScaleY(.96f);
+        panel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(200).start();
+        return dialog;
     }
 
     // In-app notification styled to match POPA instead of the Android toast overlay.
@@ -434,14 +461,37 @@ public class MainActivity extends Activity {
     }
 
     private void showAiHub() {
-        new AlertDialog.Builder(this, R.style.PopaDialogTheme)
-            .setTitle("ПОПА ИИ")
-            .setItems(new String[]{"Открыть ИИ-репетитора", "Решить пример по фото"}, (dialog, which) -> {
-                if (which == 0) openChat(null);
-                else choosePhoto();
-            })
-            .setNegativeButton("Отмена", null)
-            .show();
+        Dialog dialog = new Dialog(this);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(20), dp(18), dp(20), dp(16));
+        panel.setBackground(tile(0xff151d2b, 24));
+        TextView heading = text("ПОПА ИИ", 20, LIGHT, true);
+        TextView subtitle = text("ВЫБЕРИ, ЧЕМ ПОМОЧЬ", 10, 0xff8e9db2, true);
+        subtitle.setLetterSpacing(0.12f);
+        panel.addView(heading);
+        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(-1, -2);
+        subLp.setMargins(0, dp(4), 0, dp(16));
+        panel.addView(subtitle, subLp);
+        addPhotoChoice(panel, "✦", "ИИ-репетитор", "Задать вопрос и разобрать тему", () -> {
+            dialog.dismiss(); openChat(null);
+        });
+        addPhotoChoice(panel, "▧", "Решить по фото", "Сфотографировать или выбрать задание", () -> {
+            dialog.dismiss(); choosePhoto();
+        });
+        TextView cancel = text("ЗАКРЫТЬ", 12, 0xffaebdd0, true);
+        cancel.setGravity(Gravity.CENTER);
+        cancel.setBackground(tile(0xff202c42, 16));
+        panel.addView(cancel, new LinearLayout.LayoutParams(-1, dp(46)));
+        cancel.setOnClickListener(v -> dialog.dismiss());
+        dialog.setContentView(panel);
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels * .9f), -2);
+        }
+        panel.setAlpha(0f); panel.setTranslationY(dp(14));
+        panel.animate().alpha(1f).translationY(0).setDuration(220).start();
     }
 
     private void buildStudyPage() {
@@ -697,10 +747,7 @@ public class MainActivity extends Activity {
         if (registerMode && password.length() < 8) {
             showPopaToast("Пароль должен быть не короче 8 символов"); return;
         }
-        ProgressDialog progress = new ProgressDialog(this, R.style.PopaDialogTheme);
-        progress.setMessage(registerMode ? "Создаём аккаунт..." : "Выполняем вход...");
-        progress.setCancelable(false);
-        progress.show();
+        Dialog progress = showPopaProgress(registerMode ? "Создаём аккаунт..." : "Выполняем вход...");
         boolean registering = registerMode;
         new Thread(() -> {
             try {
@@ -2071,10 +2118,7 @@ public class MainActivity extends Activity {
     }
 
     private void solvePhoto(Uri photoUri) {
-        final ProgressDialog progress = new ProgressDialog(this, R.style.PopaDialogTheme);
-        progress.setMessage("ИИ читает пример и готовит решение...");
-        progress.setCancelable(false);
-        progress.show();
+        final Dialog progress = showPopaProgress("ИИ читает пример и готовит решение...");
 
         new Thread(() -> {
             HttpURLConnection connection = null;
