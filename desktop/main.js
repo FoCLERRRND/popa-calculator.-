@@ -10,21 +10,30 @@ function requireSecureStorage() {
     throw new Error("Защищённое хранилище Windows недоступно на этом компьютере.");
   }
 }
-ipcMain.handle("popa-token:get", () => {
+function requireTrustedRenderer(event) {
+  const frameUrl = event.senderFrame?.url || "";
+  if (!frameUrl.startsWith("file://") || !frameUrl.endsWith("/index.html")) {
+    throw new Error("Запрос заблокирован: недоверенный источник.");
+  }
+}
+ipcMain.handle("popa-token:get", (event) => {
+  requireTrustedRenderer(event);
   requireSecureStorage();
   const file = tokenFile();
   if (!fs.existsSync(file)) return "";
   const encrypted = fs.readFileSync(file);
   return safeStorage.decryptString(encrypted);
 });
-ipcMain.handle("popa-token:set", (_event, token) => {
+ipcMain.handle("popa-token:set", (event, token) => {
+  requireTrustedRenderer(event);
   requireSecureStorage();
-  if (typeof token !== "string" || token.length > 8192) throw new Error("Некорректный токен.");
+  if (typeof token !== "string" || token.length < 20 || token.length > 8192) throw new Error("Некорректный токен.");
   const file = tokenFile();
   fs.writeFileSync(file, safeStorage.encryptString(token), { mode: 0o600 });
   return true;
 });
-ipcMain.handle("popa-token:clear", () => {
+ipcMain.handle("popa-token:clear", (event) => {
+  requireTrustedRenderer(event);
   const file = tokenFile();
   if (fs.existsSync(file)) fs.unlinkSync(file);
   return true;
@@ -47,8 +56,10 @@ function createWindow() {
   });
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (event, url) => {
-    if (!url.startsWith("file://")) event.preventDefault();
+    if (url !== win.webContents.getURL() && !url.endsWith("/index.html")) event.preventDefault();
   });
+  win.webContents.on("will-attach-webview", event => event.preventDefault());
+  win.webContents.session.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
   win.loadFile(path.join(__dirname, "index.html"));
 }
 app.whenReady().then(() => {
