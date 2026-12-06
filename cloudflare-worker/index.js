@@ -77,7 +77,9 @@ export default {
       "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'"
     };
     const path = new URL(request.url).pathname;
-    if (request.method === "OPTIONS") return new Response(null, { headers: cors });
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: cors });
+    }
     if (request.method === "GET" && path === "/health") {
       const status = { worker: "ok", dbBound: !!env.DB, authSecretConfigured: !!(env.AUTH_SECRET && env.AUTH_SECRET.length >= 32), groqConfigured: !!env.GROQ_API_KEY };
       if (env.DB) {
@@ -97,15 +99,25 @@ export default {
       }
       return json(status, 200, cors);
     }
+    const allowedPaths = new Set(["/", "/auth/register", "/auth/login", "/auth/logout", "/auth/logout-all", "/admin/users"]);
+    if (!allowedPaths.has(path)) return json({ error: "Неизвестный адрес запроса." }, 404, cors);
     if (request.method !== "POST") return json({ error: "Используй POST." }, 405, cors);
 
     try {
+      const contentLength = Number(request.headers.get("Content-Length") || 0);
+      if (contentLength > 7_000_000) return json({ error: "Фото слишком большое. Выбери изображение поменьше." }, 413, cors);
       if (!(request.headers.get("Content-Type") || "").toLowerCase().includes("application/json")) {
         return json({ error: "Ожидается запрос в формате JSON." }, 415, cors);
       }
       const raw = await request.text();
       if (raw.length > 7_000_000) return json({ error: "Фото слишком большое. Выбери изображение поменьше." }, 413, cors);
-      const body = JSON.parse(raw || "{}");
+      let body;
+      try { body = JSON.parse(raw || "{}"); } catch (_) {
+        return json({ error: "Некорректный JSON-запрос." }, 400, cors);
+      }
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return json({ error: "Некорректный формат запроса." }, 400, cors);
+      }
 
       if (path === "/auth/register" || path === "/auth/login" || path === "/admin/users" || path === "/auth/logout" || path === "/auth/logout-all") {
         if (!env.DB) return json({ error: "На сервере не подключена база данных D1. Сначала создай БД и привяжи её как DB." }, 503, cors);
@@ -165,8 +177,16 @@ export default {
         return json({ token, name: user.first_name, username: user.username }, 200, cors);
       }
 
+      if (!env.DB || !env.AUTH_SECRET) return json({ error: "Сервис авторизации временно недоступен. Проверь настройки D1 и AUTH_SECRET." }, 503, cors);
+      const authHeader = request.headers.get("Authorization") || "";
+      const session = await verifyToken(authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "", env.AUTH_SECRET);
+      if (!session || !session.jti || !session.sub) return json({ error: "Сессия истекла. Войди в приложение заново." }, 401, cors);
+      const activeSession = await env.DB.prepare(
+        "SELECT id FROM auth_sessions WHERE id = ? AND user_id = ? AND revoked_at IS NULL AND expires_at > ?"
+      ).bind(session.jti, session.sub, Math.floor(Date.now() / 1000)).first();
+      if (!activeSession) return json({ error: "Сессия завершена. Войди в приложение заново." }, 401, cors);
       if (path === "/admin/users") {
-        if (!(await consumeLimit(env.DB, "admin:" + clientIp(request), 8, 900))) return json({ error: "Слишком много попыток доступа к панели администратора." }, 429, cors);
+        if (!(await consumeLimit(env.DB, "admin:" + session.sub, 8, 900))) return json({ error: "Слишком много попыток доступа к панели администратора." }, 429, cors);
         const supplied = request.headers.get("X-Admin-Password") || "";
         if (!env.ADMIN_PASSWORD || !constantTimeEqual(supplied, env.ADMIN_PASSWORD)) {
           return json({ error: "Неверный пароль администратора." }, 403, cors);
@@ -174,15 +194,6 @@ export default {
         const result = await env.DB.prepare("SELECT first_name AS name, username, created_at AS createdAt FROM users ORDER BY created_at DESC LIMIT 200").all();
         return json({ users: result.results || [] }, 200, cors);
       }
-
-      if (!env.DB || !env.AUTH_SECRET) return json({ error: "Сервис авторизации временно недоступен. Проверь настройки D1 и AUTH_SECRET." }, 503, cors);
-      const authHeader = request.headers.get("Authorization") || "";
-      const session = await verifyToken(authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "", env.AUTH_SECRET);
-      if (!session || !session.jti) return json({ error: "Сессия истекла. Войди в приложение заново." }, 401, cors);
-      const activeSession = await env.DB.prepare(
-        "SELECT id FROM auth_sessions WHERE id = ? AND user_id = ? AND revoked_at IS NULL AND expires_at > ?"
-      ).bind(session.jti, session.sub, Math.floor(Date.now() / 1000)).first();
-      if (!activeSession) return json({ error: "Сессия завершена. Войди в приложение заново." }, 401, cors);
       if (path === "/auth/logout") {
         await env.DB.prepare("UPDATE auth_sessions SET revoked_at = ? WHERE id = ? AND user_id = ?")
           .bind(Math.floor(Date.now() / 1000), session.jti, session.sub).run();
@@ -193,6 +204,7 @@ export default {
           .bind(Math.floor(Date.now() / 1000), session.sub).run();
         return json({ ok: true }, 200, cors);
       }
+      if (path !== "/") return json({ error: "Неизвестный адрес запроса." }, 404, cors);
       if (!(await consumeLimit(env.DB, "ai-minute:" + session.sub, 12, 60)) ||
           !(await consumeLimit(env.DB, "ai-day:" + session.sub, 120, 86400))) {
         return json({ error: "Достигнут временный лимит запросов к ИИ. Попробуй позже." }, 429, cors);
