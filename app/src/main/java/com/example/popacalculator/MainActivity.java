@@ -253,15 +253,19 @@ public class MainActivity extends Activity {
         int count = Math.min(group.getChildCount(), 24);
         for (int i = 0; i < count; i++) {
             View child = group.getChildAt(i);
-            child.setAlpha(0f);
-            child.setTranslationY(dp(depth == 0 ? 20 : 10));
-            child.animate().alpha(1f).translationY(0f)
-                .setStartDelay(Math.min(i * 42L, 260L))
-                .setDuration(440)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                .start();
-            if (depth < 2 && child instanceof ViewGroup) {
-                animatePageTree((ViewGroup) child, depth + 1);
+            // Surface-backed views (GLSurfaceView) must not be faded/transformed:
+            // doing so can leave only the SurfaceView background visible on some devices.
+            if (!(child instanceof android.view.SurfaceView)) {
+                child.setAlpha(0f);
+                child.setTranslationY(dp(depth == 0 ? 20 : 10));
+                child.animate().alpha(1f).translationY(0f)
+                    .setStartDelay(Math.min(i * 42L, 260L))
+                    .setDuration(440)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                    .start();
+                if (depth < 2 && child instanceof ViewGroup) {
+                    animatePageTree((ViewGroup) child, depth + 1);
+                }
             }
         }
     }
