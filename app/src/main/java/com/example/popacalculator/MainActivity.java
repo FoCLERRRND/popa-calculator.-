@@ -644,6 +644,33 @@ public class MainActivity extends Activity {
         admin.setPadding(dp(10), 0, dp(10), 0);
         admin.setOnClickListener(v -> showAdminPasswordDialog());
         box.addView(admin, new LinearLayout.LayoutParams(-1, dp(52)));
+        TextView logoutAll = text("ЗАВЕРШИТЬ ВСЕ СЕАНСЫ", 12, LIGHT, true);
+        logoutAll.setBackground(tile(0xff3a2630, 12));
+        logoutAll.setOnClickListener(v -> new AlertDialog.Builder(this, R.style.PopaDialogTheme)
+            .setTitle("Завершить все сеансы?")
+            .setMessage("ПОПА выйдет из аккаунта на всех устройствах, включая это.")
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Завершить", (dialog, which) -> {
+                final String tokenToRevoke = authToken;
+                Dialog progress = showPopaProgress("Завершаем сеансы...");
+                new Thread(() -> {
+                    String error = null;
+                    try { postWorkerJson("/auth/logout-all", new JSONObject(), null, true, tokenToRevoke); }
+                    catch (Exception e) { error = e.getMessage() == null ? "Не удалось завершить сеансы." : e.getMessage(); }
+                    final String resultError = error;
+                    mainHandler.post(() -> {
+                        if (progress.isShowing()) progress.dismiss();
+                        if (resultError != null) { showStyledMessage("Не получилось", resultError); return; }
+                        secureAuthPrefs.edit().remove("auth_token").remove("account_name").remove("account_username").apply();
+                        authToken = ""; accountName = ""; accountUsername = "";
+                        showAuthScreen(false);
+                        showPopaToast("Все сеансы завершены");
+                    });
+                }).start();
+            }).show());
+        LinearLayout.LayoutParams allLp = new LinearLayout.LayoutParams(-1, dp(48));
+        allLp.setMargins(0, dp(10), 0, 0);
+        box.addView(logoutAll, allLp);
         TextView logout = text("ВЫЙТИ ИЗ АККАУНТА", 12, LIGHT, true);
         logout.setBackground(tile(0xff303030, 12));
         logout.setOnClickListener(v -> {
