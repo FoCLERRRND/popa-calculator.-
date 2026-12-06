@@ -75,7 +75,8 @@ public final class AtomGLSurfaceView extends GLSurfaceView {
             "gl_FragColor=vec4(c,uColor.a); }";
 
         private int program, aPosition, aNormal, uMvp, uModel, uColor, uLight;
-        private Mesh sphere, orbit;
+        private Mesh sphere, orbit, cylinder;
+        private volatile int modelType = 0;
         private int width, height;
         private final float[] projection = new float[16];
         private final float[] view = new float[16];
@@ -92,6 +93,7 @@ public final class AtomGLSurfaceView extends GLSurfaceView {
             Matrix.setLookAtM(view, 0, 0, 0, 5.2f, 0, 0, 0, 0, 1, 0);
         }
 
+        void setModel(int model) { modelType = Math.max(0, Math.min(2, model)); }
         void rotate(float dy, float dx) {
             pitch = Math.max(-78f, Math.min(78f, pitch + dy));
             yaw += dx;
@@ -114,6 +116,7 @@ public final class AtomGLSurfaceView extends GLSurfaceView {
             uLight = GLES20.glGetUniformLocation(program, "uLight");
             sphere = makeSphere(36, 28);
             orbit = makeTorus(240, 16, 1.62f, 0.027f);
+            cylinder = makeCylinder(32, 4);
             lastFrame = System.nanoTime();
         }
 
@@ -138,12 +141,19 @@ public final class AtomGLSurfaceView extends GLSurfaceView {
             Matrix.rotateM(model, 0, yaw + time * 5.0f, 0, 1, 0);
             Matrix.multiplyMM(vp, 0, temp, 0, model, 0);
 
-            // Three precision-polished orbital tracks, tilted in different planes.
+            if (modelType == 0) drawAtom();
+            else if (modelType == 1) drawWaterMolecule();
+            else drawCrystalLattice();
+
+            GLES20.glDisable(GLES20.GL_CULL_FACE);
+            GLES20.glEnable(GLES20.GL_CULL_FACE);
+        }
+
+
+        private void drawAtom() {
             drawOrbit(0xff75bfff, 0.88f, 0f, 0f, 0f);
             drawOrbit(0xff9a8cff, 0.78f, 58f, 0f, 0f);
             drawOrbit(0xff72e0df, 0.82f, -54f, 0f, 68f);
-
-            // Nucleus: a compact cluster of individual protons and neutrons.
             drawSphere(0.30f, 0f, 0f, 0f, 0xff9ab9d7);
             float[][] nucleons = {
                 {-0.20f,0.10f,0.13f},{0.12f,0.20f,0.10f},{0.20f,-0.10f,0.12f},
@@ -154,17 +164,55 @@ public final class AtomGLSurfaceView extends GLSurfaceView {
             for (int i=0;i<nucleons.length;i++) {
                 float[] n=nucleons[i];
                 float pulse=1f+0.025f*(float)Math.sin(time*2.1f+i);
-                drawSphere(0.145f*pulse,n[0],n[1],n[2],
-                    (i%2==0)?0xffc7d9ec:0xff6d91b8);
+                drawSphere(0.145f*pulse,n[0],n[1],n[2],(i%2==0)?0xffc7d9ec:0xff6d91b8);
             }
+            drawElectron(0,1.62f,time*1.35f,0f,0f,0f);
+            drawElectron(1,1.62f,time*1.08f+2.35f,58f,0f,0f);
+            drawElectron(2,1.62f,-time*0.92f+4.2f,-54f,0f,68f);
+        }
 
-            // Electrons travel on their own orbital paths at different speeds.
-            drawElectron(0, 1.62f, time*1.35f, 0f, 0f, 0f);
-            drawElectron(1, 1.62f, time*1.08f+2.35f, 58f, 0f, 0f);
-            drawElectron(2, 1.62f, -time*0.92f+4.2f, -54f, 0f, 68f);
+        private void drawWaterMolecule() {
+            float[] h1={-0.62f,0.34f,0.02f}, h2={0.62f,0.34f,-0.02f};
+            drawBond(0,0,0,h1[0],h1[1],h1[2],0.075f,0xffa8bfd8);
+            drawBond(0,0,0,h2[0],h2[1],h2[2],0.075f,0xffa8bfd8);
+            drawSphere(0.34f,0,0,0,0xffe76c75);
+            drawSphere(0.19f,h1[0],h1[1],h1[2],0xffe9f1fb);
+            drawSphere(0.19f,h2[0],h2[1],h2[2],0xffe9f1fb);
+            drawSphere(0.045f,0,0.18f,0,0xffffb1a6);
+        }
 
-            GLES20.glDisable(GLES20.GL_CULL_FACE);
-            GLES20.glEnable(GLES20.GL_CULL_FACE);
+        private void drawCrystalLattice() {
+            float spacing=0.62f;
+            for(int x=0;x<3;x++) for(int y=0;y<3;y++) for(int z=0;z<3;z++) {
+                float px=(x-1)*spacing, py=(y-1)*spacing, pz=(z-1)*spacing;
+                if(x<2) drawBond(px,py,pz,px+spacing,py,pz,0.026f,0xff6c9ebd);
+                if(y<2) drawBond(px,py,pz,px,py+spacing,pz,0.026f,0xff6c9ebd);
+                if(z<2) drawBond(px,py,pz,px,py,pz+spacing,0.026f,0xff6c9ebd);
+            }
+            for(int x=0;x<3;x++) for(int y=0;y<3;y++) for(int z=0;z<3;z++) {
+                float px=(x-1)*spacing, py=(y-1)*spacing, pz=(z-1)*spacing;
+                float pulse=1f+0.035f*(float)Math.sin(time*1.7f+x*1.4f+y+z*0.7f);
+                int color=((x+y+z)%2==0)?0xffc7dced:0xff6d9fc6;
+                drawSphere(0.135f*pulse,px,py,pz,color);
+            }
+        }
+
+        private void drawBond(float ax,float ay,float az,float bx,float by,float bz,float radius,int color) {
+            float dx=bx-ax,dy=by-ay,dz=bz-az;
+            float length=(float)Math.sqrt(dx*dx+dy*dy+dz*dz);
+            if(length<0.0001f) return;
+            float angle=(float)Math.toDegrees(Math.acos(Math.max(-1f,Math.min(1f,dy/length))));
+            float rx=dz, rz=-dx;
+            float axisLength=(float)Math.sqrt(rx*rx+rz*rz);
+            if(axisLength<0.0001f){rx=1f;rz=0f;} else {rx/=axisLength;rz/=axisLength;}
+            Matrix.setIdentityM(model,0);
+            Matrix.rotateM(model,0,pitch,1,0,0);
+            Matrix.rotateM(model,0,yaw+time*5f,0,1,0);
+            Matrix.translateM(model,0,(ax+bx)*0.5f,(ay+by)*0.5f,(az+bz)*0.5f);
+            Matrix.rotateM(model,0,angle,rx,0f,rz);
+            Matrix.scaleM(model,0,radius,length,radius);
+            Matrix.multiplyMM(mvp,0,temp,0,model,0);
+            drawMesh(cylinder,model,mvp,color,1f);
         }
 
         private void drawOrbit(int color, float alpha, float rx, float ry, float rz) {
@@ -233,6 +281,23 @@ public final class AtomGLSurfaceView extends GLSurfaceView {
             float y=(float)Math.cos(phi);
             float z=(float)(Math.sin(phi)*Math.sin(theta));
             p.add(x);p.add(y);p.add(z);n.add(x);n.add(y);n.add(z);
+        }
+
+
+        private static Mesh makeCylinder(int segments,int stacks) {
+            List<Float> p=new ArrayList<>(), n=new ArrayList<>();
+            for(int y=0;y<stacks;y++) for(int x=0;x<segments;x++) {
+                float u0=(float)x/segments,u1=(float)(x+1)/segments;
+                float v0=(float)y/stacks,v1=(float)(y+1)/stacks;
+                addCylinderVertex(p,n,u0,v0);addCylinderVertex(p,n,u1,v0);addCylinderVertex(p,n,u1,v1);
+                addCylinderVertex(p,n,u0,v0);addCylinderVertex(p,n,u1,v1);addCylinderVertex(p,n,u0,v1);
+            }
+            return new Mesh(toBuffer(p),toBuffer(n),p.size()/3);
+        }
+        private static void addCylinderVertex(List<Float> p,List<Float> n,float u,float v) {
+            double a=u*Math.PI*2;
+            float x=(float)Math.cos(a),z=(float)Math.sin(a),y=v-0.5f;
+            p.add(x);p.add(y);p.add(z);n.add(x);n.add(0f);n.add(z);
         }
 
         private static Mesh makeTorus(int segments,int sides,float major,float minor) {
