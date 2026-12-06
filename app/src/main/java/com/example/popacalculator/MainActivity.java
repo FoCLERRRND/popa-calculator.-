@@ -51,6 +51,11 @@ public class MainActivity extends Activity {
     private EditText chatInput;
     private AlertDialog chatDialog;
     private TextView typingIndicator;
+    private String authToken = "";
+    private String accountName = "";
+    private String accountUsername = "";
+    private EditText authNameInput, authUsernameInput, authPasswordInput;
+    private boolean registerMode = false;
     private static final String SOLVER_URL = "https://popa-math-solver.bust1516.workers.dev";
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private static final int LIGHT = 0xffeee6d5;
@@ -64,7 +69,10 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(INK);
         prefs = getSharedPreferences("popa_data", MODE_PRIVATE);
         loadSavedData();
-        build();
+        authToken = prefs.getString("auth_token", "");
+        accountName = prefs.getString("account_name", "");
+        accountUsername = prefs.getString("account_username", "");
+        if (authToken.isEmpty()) showAuthScreen(false); else build();
     }
 
     private int dp(float x) {
@@ -128,6 +136,7 @@ public class MainActivity extends Activity {
         else if ("history".equals(page)) buildHistoryPage();
         else if ("stats".equals(page)) buildStatsPage();
         else if ("schedule".equals(page)) buildSchedulePage(-1);
+        else if ("account".equals(page)) buildAccountPage();
         buildBottomNav();
     }
 
@@ -187,6 +196,10 @@ public class MainActivity extends Activity {
         tagline.setLetterSpacing(0.14f);
         labels.addView(name); labels.addView(tagline);
         brand.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView profile = text("♙", 22, GOLD, true);
+        profile.setBackground(tile(0xff304638, 13));
+        profile.setOnClickListener(v -> showPage("account"));
+        brand.addView(profile, new LinearLayout.LayoutParams(dp(48), dp(48)));
         body.addView(brand);
 
         TextView welcome = text("Привет! Что будем делать сегодня?", 21, LIGHT, true);
@@ -236,6 +249,247 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(112), 1);
         lp.setMargins(dp(3), dp(4), dp(3), dp(4));
         row.addView(card, lp);
+    }
+
+    private void buildAccountPage() {
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(4), dp(8), dp(4), dp(20));
+        scroll.addView(box);
+        pageContent.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
+        addPageHeader("ТВОЙ ПРОФИЛЬ", "Аккаунт ПОПА");
+        TextView avatar = text("♙", 42, GOLD, true);
+        avatar.setBackground(tile(0xff304638, 22));
+        LinearLayout.LayoutParams avatarLp = new LinearLayout.LayoutParams(dp(86), dp(86));
+        avatarLp.gravity = Gravity.CENTER_HORIZONTAL;
+        avatarLp.setMargins(0, dp(18), 0, dp(12));
+        box.addView(avatar, avatarLp);
+        TextView name = text(accountName.isEmpty() ? "Пользователь" : accountName, 23, LIGHT, true);
+        box.addView(name);
+        TextView login = text("@" + accountUsername, 13, 0xffb7aa91, false);
+        box.addView(login);
+        TextView privacy = text("В аккаунте хранится только имя и логин. Пароль не отображается и хранится на сервере в защищённом виде.", 12, 0xffb7c1b9, false);
+        privacy.setGravity(Gravity.LEFT);
+        privacy.setPadding(dp(12), dp(12), dp(12), dp(12));
+        privacy.setBackground(tile(0xff26392f, 12));
+        LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(-1, -2);
+        infoLp.setMargins(0, dp(18), 0, dp(12));
+        box.addView(privacy, infoLp);
+        TextView admin = text("♜  АДМИН-ПАНЕЛЬ · СПИСОК ПОЛЬЗОВАТЕЛЕЙ", 13, INK, true);
+        admin.setBackground(tile(GOLD, 12));
+        admin.setPadding(dp(10), 0, dp(10), 0);
+        admin.setOnClickListener(v -> showAdminPasswordDialog());
+        box.addView(admin, new LinearLayout.LayoutParams(-1, dp(52)));
+        TextView logout = text("ВЫЙТИ ИЗ АККАУНТА", 12, LIGHT, true);
+        logout.setBackground(tile(0xff49352e, 12));
+        logout.setOnClickListener(v -> {
+            prefs.edit().remove("auth_token").remove("account_name").remove("account_username").apply();
+            authToken = ""; accountName = ""; accountUsername = "";
+            showAuthScreen(false);
+        });
+        LinearLayout.LayoutParams logoutLp = new LinearLayout.LayoutParams(-1, dp(48));
+        logoutLp.setMargins(0, dp(10), 0, 0);
+        box.addView(logout, logoutLp);
+    }
+
+    private void showAdminPasswordDialog() {
+        EditText password = new EditText(this);
+        password.setSingleLine(true);
+        password.setInputType(129);
+        password.setHint("Пароль администратора");
+        password.setTextColor(LIGHT);
+        password.setHintTextColor(0xffb7aa91);
+        password.setPadding(dp(12), dp(10), dp(12), dp(10));
+        password.setBackground(tile(DARK, 10));
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setPadding(dp(18), dp(8), dp(18), dp(4));
+        wrap.addView(password, new LinearLayout.LayoutParams(-1, dp(50)));
+        new AlertDialog.Builder(this).setTitle("Доступ администратора")
+            .setMessage("Введи секретный пароль администратора, который будет задан в настройках Cloudflare.")
+            .setView(wrap)
+            .setPositiveButton("Открыть", (d, w) -> loadAdminUsers(password.getText().toString()))
+            .setNegativeButton("Отмена", null).show();
+    }
+
+    private void loadAdminUsers(String adminPassword) {
+        ProgressDialog progress = new ProgressDialog(this);
+        progress.setMessage("Загружаем список пользователей...");
+        progress.setCancelable(false);
+        progress.show();
+        new Thread(() -> {
+            try {
+                JSONObject result = postWorkerJson("/admin/users", new JSONObject(), adminPassword, false);
+                JSONArray users = result.optJSONArray("users");
+                StringBuilder list = new StringBuilder();
+                if (users == null || users.length() == 0) list.append("Пока никто не зарегистрировался.");
+                else {
+                    list.append("Всего пользователей: ").append(users.length()).append("\n\n");
+                    for (int i = 0; i < users.length(); i++) {
+                        JSONObject user = users.getJSONObject(i);
+                        String date = user.optString("createdAt", "");
+                        list.append(i + 1).append(". ").append(user.optString("name", "Без имени"))
+                            .append("  (@").append(user.optString("username", "")).append(")\n")
+                            .append(date.replace("T", " ").replace("Z", " UTC")).append("\n\n");
+                    }
+                }
+                String message = list.toString();
+                mainHandler.post(() -> {
+                    progress.dismiss();
+                    new AlertDialog.Builder(this).setTitle("Зарегистрированные пользователи")
+                        .setMessage(message).setPositiveButton("Закрыть", null).show();
+                });
+            } catch (Exception e) {
+                String error = e.getMessage() == null ? "Не удалось загрузить список." : e.getMessage();
+                mainHandler.post(() -> {
+                    progress.dismiss();
+                    new AlertDialog.Builder(this).setTitle("Ошибка").setMessage(error).setPositiveButton("ОК", null).show();
+                });
+            }
+        }).start();
+    }
+
+    private void showAuthScreen(boolean register) {
+        registerMode = register;
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.setPadding(dp(24), dp(24), dp(24), dp(24));
+        root.setBackgroundColor(INK);
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setGravity(Gravity.CENTER_HORIZONTAL);
+        scroll.addView(content);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        TextView logo = text("♟", 54, GOLD, true);
+        logo.setBackground(tile(0xff304638, 24));
+        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(dp(100), dp(100));
+        logoLp.gravity = Gravity.CENTER_HORIZONTAL;
+        logoLp.setMargins(0, dp(26), 0, dp(16));
+        content.addView(logo, logoLp);
+        TextView title = text("ПОПА", 29, LIGHT, true);
+        content.addView(title);
+        TextView subtitle = text(register ? "СОЗДАЙ СВОЙ АККАУНТ" : "ВОЙДИ В СВОЙ АККАУНТ", 11, GOLD, true);
+        subtitle.setPadding(0, dp(3), 0, dp(20));
+        content.addView(subtitle);
+        if (register) {
+            authNameInput = authField("Твоё имя", 1);
+            content.addView(authNameInput, authInputParams());
+        } else authNameInput = null;
+        authUsernameInput = authField("Логин (латиница, цифры, _)", 1);
+        content.addView(authUsernameInput, authInputParams());
+        authPasswordInput = authField(register ? "Пароль (минимум 8 символов)" : "Пароль", 129);
+        content.addView(authPasswordInput, authInputParams());
+        TextView submit = text(register ? "ЗАРЕГИСТРИРОВАТЬСЯ" : "ВОЙТИ", 13, INK, true);
+        submit.setBackground(tile(GOLD, 13));
+        submit.setOnClickListener(v -> submitAuth());
+        LinearLayout.LayoutParams submitLp = new LinearLayout.LayoutParams(-1, dp(52));
+        submitLp.setMargins(0, dp(10), 0, dp(12));
+        content.addView(submit, submitLp);
+        TextView toggle = text(register ? "Уже есть аккаунт? Войти" : "Нет аккаунта? Зарегистрироваться", 13, LIGHT, true);
+        toggle.setOnClickListener(v -> showAuthScreen(!registerMode));
+        content.addView(toggle);
+        TextView note = text("Используй только имя или никнейм. Не указывай фамилию, адрес или другие личные данные.", 11, 0xffb7c1b9, false);
+        note.setPadding(dp(8), dp(20), dp(8), dp(8));
+        content.addView(note);
+        setContentView(root);
+    }
+
+    private EditText authField(String hint, int inputType) {
+        EditText field = new EditText(this);
+        field.setSingleLine(true);
+        field.setTextSize(15);
+        field.setTextColor(LIGHT);
+        field.setHintTextColor(0xffb7aa91);
+        field.setHint(hint);
+        field.setInputType(inputType);
+        field.setPadding(dp(14), dp(10), dp(14), dp(10));
+        field.setBackground(tile(0xff26392f, 12));
+        return field;
+    }
+
+    private LinearLayout.LayoutParams authInputParams() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(52));
+        lp.setMargins(0, 0, 0, dp(10));
+        return lp;
+    }
+
+    private void submitAuth() {
+        String firstName = authNameInput == null ? "" : authNameInput.getText().toString().trim();
+        String username = authUsernameInput.getText().toString().trim();
+        String password = authPasswordInput.getText().toString();
+        if (registerMode && firstName.isEmpty()) {
+            Toast.makeText(this, "Введи имя", Toast.LENGTH_SHORT).show(); return;
+        }
+        if (username.isEmpty() || password.isEmpty()) {
+            Toast.makeText(this, "Заполни логин и пароль", Toast.LENGTH_SHORT).show(); return;
+        }
+        if (registerMode && password.length() < 8) {
+            Toast.makeText(this, "Пароль должен быть не короче 8 символов", Toast.LENGTH_SHORT).show(); return;
+        }
+        ProgressDialog progress = new ProgressDialog(this);
+        progress.setMessage(registerMode ? "Создаём аккаунт..." : "Выполняем вход...");
+        progress.setCancelable(false);
+        progress.show();
+        boolean registering = registerMode;
+        new Thread(() -> {
+            try {
+                JSONObject payload = new JSONObject();
+                if (registering) payload.put("firstName", firstName);
+                payload.put("username", username);
+                payload.put("password", password);
+                JSONObject response = postWorkerJson(registering ? "/auth/register" : "/auth/login", payload, null, false);
+                String token = response.optString("token", "");
+                if (token.isEmpty()) throw new Exception("Сервер не вернул токен входа.");
+                String name = response.optString("name", firstName);
+                String login = response.optString("username", username);
+                prefs.edit().putString("auth_token", token).putString("account_name", name)
+                    .putString("account_username", login).apply();
+                mainHandler.post(() -> {
+                    progress.dismiss();
+                    authToken = token; accountName = name; accountUsername = login;
+                    Toast.makeText(this, registering ? "Аккаунт создан!" : "С возвращением!", Toast.LENGTH_SHORT).show();
+                    build();
+                });
+            } catch (Exception e) {
+                String error = e.getMessage() == null ? "Не удалось выполнить запрос." : e.getMessage();
+                mainHandler.post(() -> {
+                    progress.dismiss();
+                    new AlertDialog.Builder(this).setTitle("Не получилось").setMessage(error).setPositiveButton("ОК", null).show();
+                });
+            }
+        }).start();
+    }
+
+    private JSONObject postWorkerJson(String path, JSONObject payload, String adminPassword, boolean withAuth) throws Exception {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(SOLVER_URL + path).openConnection();
+            connection.setRequestMethod("POST");
+            connection.setConnectTimeout(20000);
+            connection.setReadTimeout(30000);
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            if (adminPassword != null) connection.setRequestProperty("X-Admin-Password", adminPassword);
+            if (withAuth && !authToken.isEmpty()) connection.setRequestProperty("Authorization", "Bearer " + authToken);
+            try (OutputStream output = connection.getOutputStream()) {
+                output.write(payload.toString().getBytes("UTF-8"));
+            }
+            int status = connection.getResponseCode();
+            InputStream stream = status >= 200 && status < 300 ? connection.getInputStream() : connection.getErrorStream();
+            String responseText;
+            try (InputStream input = stream; ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[4096]; int count;
+                while (input != null && (count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                responseText = output.toString("UTF-8");
+            }
+            JSONObject response = new JSONObject(responseText);
+            if (status < 200 || status >= 300) throw new Exception(response.optString("error", "Ошибка сервера."));
+            return response;
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
     }
 
     private void buildCalculatorPage() {
@@ -1325,6 +1579,7 @@ public class MainActivity extends Activity {
                 connection.setReadTimeout(90000);
                 connection.setDoOutput(true);
                 connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                connection.setRequestProperty("Authorization", "Bearer " + authToken);
                 try (OutputStream output = connection.getOutputStream()) {
                     output.write(payload.toString().getBytes("UTF-8"));
                 }
@@ -1403,6 +1658,7 @@ public class MainActivity extends Activity {
                 connection.setReadTimeout(90000);
                 connection.setDoOutput(true);
                 connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                connection.setRequestProperty("Authorization", "Bearer " + authToken);
 
                 try (OutputStream output = connection.getOutputStream()) {
                     output.write(payload.toString().getBytes("UTF-8"));
