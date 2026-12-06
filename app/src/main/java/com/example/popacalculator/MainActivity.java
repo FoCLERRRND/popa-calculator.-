@@ -120,6 +120,7 @@ public class MainActivity extends Activity {
 
     private LinearLayout appRoot, pageContent, bottomNav;
     private AtomGLSurfaceView atomView;
+    private int selected3dModel = 0;
     private String activePage = "home";
     private TextView bellCountdownText, bellStatusText, bellPassedText;
     private final Runnable bellTicker = new Runnable() {
@@ -197,7 +198,32 @@ public class MainActivity extends Activity {
         introLp.setMargins(0, 0, 0, dp(8));
         pageContent.addView(intro, introLp);
 
+        LinearLayout modelTabs = new LinearLayout(this);
+        modelTabs.setOrientation(LinearLayout.HORIZONTAL);
+        modelTabs.setPadding(0, 0, 0, dp(7));
+        String[] modelNames = {"АТОМ", "МОЛЕКУЛА", "КРИСТАЛЛ"};
+        TextView[] modelButtons = new TextView[modelNames.length];
+        for (int i = 0; i < modelNames.length; i++) {
+            final int modelIndex = i;
+            TextView tab = text(modelNames[i], 10, i == selected3dModel ? INK : LIGHT, true);
+            tab.setBackground(tile(i == selected3dModel ? 0xffc7d9ec : 0xff172131, 13));
+            LinearLayout.LayoutParams tabLp = new LinearLayout.LayoutParams(0, dp(42), 1f);
+            tabLp.setMargins(dp(2), 0, dp(2), 0);
+            modelTabs.addView(tab, tabLp);
+            modelButtons[i] = tab;
+            tab.setOnClickListener(v -> {
+                selected3dModel = modelIndex;
+                atomView.setModel(modelIndex);
+                for (int j = 0; j < modelButtons.length; j++) {
+                    modelButtons[j].setTextColor(j == selected3dModel ? INK : LIGHT);
+                    modelButtons[j].setBackground(tile(j == selected3dModel ? 0xffc7d9ec : 0xff172131, 13));
+                }
+            });
+        }
+        pageContent.addView(modelTabs, new LinearLayout.LayoutParams(-1, -2));
+
         atomView = new AtomGLSurfaceView(this);
+        atomView.setModel(selected3dModel);
         atomView.setBackgroundColor(0xff080d18);
         LinearLayout.LayoutParams sceneLp = new LinearLayout.LayoutParams(-1, 0, 1f);
         sceneLp.setMargins(0, dp(2), 0, dp(8));
