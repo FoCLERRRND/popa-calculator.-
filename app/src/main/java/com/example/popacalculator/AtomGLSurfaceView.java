@@ -41,6 +41,8 @@ public final class AtomGLSurfaceView extends GLSurfaceView {
         setFocusableInTouchMode(true);
     }
 
+    public void setModel(int model) { queueEvent(() -> atomRenderer.setModel(model)); }
+
     @Override public boolean onTouchEvent(MotionEvent event) {
         scaleDetector.onTouchEvent(event);
         if (event.getPointerCount() == 1) {
