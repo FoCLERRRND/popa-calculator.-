@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "ПОПА — учебный помощник",
+  "short_name": "ПОПА",
+  "description": "Калькулятор, ИИ-репетитор и инструменты для учёбы.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
