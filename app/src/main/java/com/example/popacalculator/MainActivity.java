@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.app.ProgressDialog;
 import android.content.Intent;
 import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.provider.MediaStore;
 import androidx.core.content.FileProvider;
 import java.io.File;
@@ -706,6 +707,23 @@ public class MainActivity extends Activity {
         bubble.setPadding(dp(13), dp(11), dp(13), dp(11));
         bubble.setBackground(tile(user ? GOLD : DARK, 10));
         messageBlock.addView(bubble, new LinearLayout.LayoutParams(-1, -2));
+
+        if (!user) {
+            TextView copy = text("▣  КОПИРОВАТЬ ТЕКСТ", 11, GOLD, true);
+            copy.setGravity(Gravity.CENTER);
+            copy.setPadding(dp(10), dp(7), dp(10), dp(7));
+            copy.setBackground(tile(0xff303a32, 7));
+            copy.setOnClickListener(v -> {
+                ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (clipboard != null) {
+                    clipboard.setPrimaryClip(ClipData.newPlainText("Ответ ПОПА ИИ", message));
+                    android.widget.Toast.makeText(this, "Ответ скопирован", android.widget.Toast.LENGTH_SHORT).show();
+                }
+            });
+            LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(-2, -2);
+            copyLp.setMargins(dp(2), dp(4), 0, 0);
+            messageBlock.addView(copy, copyLp);
+        }
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
             user ? (int)(getResources().getDisplayMetrics().widthPixels * 0.78f) : -1,
