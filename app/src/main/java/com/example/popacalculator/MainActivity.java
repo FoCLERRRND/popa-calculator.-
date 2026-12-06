@@ -647,9 +647,9 @@ public class MainActivity extends Activity {
         TextView logout = text("ВЫЙТИ ИЗ АККАУНТА", 12, LIGHT, true);
         logout.setBackground(tile(0xff303030, 12));
         logout.setOnClickListener(v -> {
-            String oldToken = authToken;
+            final String oldToken = authToken;
             new Thread(() -> {
-                try { postWorkerJson("/auth/logout", new JSONObject(), null, true); } catch (Exception ignored) {}
+                try { postWorkerJson("/auth/logout", new JSONObject(), null, true, oldToken); } catch (Exception ignored) {}
             }).start();
             secureAuthPrefs.edit().remove("auth_token").remove("account_name").remove("account_username").apply();
             authToken = ""; accountName = ""; accountUsername = "";
@@ -856,6 +856,10 @@ public class MainActivity extends Activity {
     }
 
     private JSONObject postWorkerJson(String path, JSONObject payload, String adminPassword, boolean withAuth) throws Exception {
+        return postWorkerJson(path, payload, adminPassword, withAuth, null);
+    }
+
+    private JSONObject postWorkerJson(String path, JSONObject payload, String adminPassword, boolean withAuth, String bearerOverride) throws Exception {
         HttpURLConnection connection = null;
         try {
             connection = (HttpURLConnection) new URL(SOLVER_URL + path).openConnection();
@@ -865,7 +869,8 @@ public class MainActivity extends Activity {
             connection.setDoOutput(true);
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
             if (adminPassword != null) connection.setRequestProperty("X-Admin-Password", adminPassword);
-            if (withAuth && !authToken.isEmpty()) connection.setRequestProperty("Authorization", "Bearer " + authToken);
+            String bearer = bearerOverride == null ? authToken : bearerOverride;
+            if (withAuth && !bearer.isEmpty()) connection.setRequestProperty("Authorization", "Bearer " + bearer);
             try (OutputStream output = connection.getOutputStream()) {
                 output.write(payload.toString().getBytes("UTF-8"));
             }
