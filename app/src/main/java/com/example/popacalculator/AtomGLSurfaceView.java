@@ -289,8 +289,8 @@ public final class AtomGLSurfaceView extends GLSurfaceView {
             for(int y=0;y<stacks;y++) for(int x=0;x<segments;x++) {
                 float u0=(float)x/segments,u1=(float)(x+1)/segments;
                 float v0=(float)y/stacks,v1=(float)(y+1)/stacks;
-                addCylinderVertex(p,n,u0,v0);addCylinderVertex(p,n,u1,v0);addCylinderVertex(p,n,u1,v1);
-                addCylinderVertex(p,n,u0,v0);addCylinderVertex(p,n,u1,v1);addCylinderVertex(p,n,u0,v1);
+                addCylinderVertex(p,n,u0,v0);addCylinderVertex(p,n,u1,v1);addCylinderVertex(p,n,u1,v0);
+                addCylinderVertex(p,n,u0,v0);addCylinderVertex(p,n,u0,v1);addCylinderVertex(p,n,u1,v1);
             }
             return new Mesh(toBuffer(p),toBuffer(n),p.size()/3);
         }
