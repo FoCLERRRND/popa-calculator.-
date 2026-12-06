@@ -376,13 +376,96 @@ public class MainActivity extends Activity {
         prefs.edit().putString("calc_history",new JSONArray(calculationHistory).toString()).apply();
     }
     private void showTools() {
-        String[] options={"✓ Проверить моё решение","📐 Помощник по геометрии","🎓 Режим репетитора","📈 Построить график","🕘 История вычислений","📊 Статистика"};
-        new AlertDialog.Builder(this).setTitle("Инструменты ПОПА").setItems(options,(d,w)->{
-            if(w==0) startMode("ПРОВЕРКА РЕШЕНИЯ: независимо проверь моё решение, найди ошибки, объясни исправления и покажи правильный ход. Если всё верно, подтверди и обоснуй.");
-            else if(w==1) startMode("ПОМОЩНИК ПО ГЕОМЕТРИИ: выписывай дано и найти, подбирай теоремы и формулы, объясняй каждый шаг и проверяй единицы измерения.");
-            else if(w==2) startMode("РЕЖИМ РЕПЕТИТОРА: объясняй простыми словами и небольшими шагами, сначала идею и обозначения, затем пример и короткое закрепление. Не пропускай вычисления.");
-            else if(w==3) showGraphDialog(); else if(w==4) showCalculationHistory(); else showStatistics();
-        }).show();
+        final AlertDialog dialog = new AlertDialog.Builder(this).create();
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(18), dp(16), dp(18), dp(12));
+        content.setBackground(tile(INK, 20));
+
+        TextView heading = text("♜  ЦЕНТР ИНСТРУМЕНТОВ", 17, LIGHT, true);
+        heading.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        content.addView(heading, new LinearLayout.LayoutParams(-1, dp(32)));
+        TextView caption = text("Выбери, чем ПОПА ИИ поможет тебе", 12, 0xffb7aa91, false);
+        caption.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams captionLp = new LinearLayout.LayoutParams(-1, dp(25));
+        captionLp.setMargins(0, 0, 0, dp(12));
+        content.addView(caption, captionLp);
+
+        addToolSection(content, "ОБУЧЕНИЕ И ПОМОЩЬ");
+        addToolOption(content, "✓", "Проверка решения", "Найти ошибки и объяснить исправления", () -> startMode("ПРОВЕРКА РЕШЕНИЯ: независимо проверь моё решение, найди ошибки, объясни исправления и покажи правильный ход. Если всё верно, подтверди и обоснуй."), dialog);
+        addToolOption(content, "📐", "Помощник по геометрии", "Дано, найти, формулы и доказательство", () -> startMode("ПОМОЩНИК ПО ГЕОМЕТРИИ: выписывай дано и найти, подбирай теоремы и формулы, объясняй каждый шаг и проверяй единицы измерения."), dialog);
+        addToolOption(content, "🎓", "Режим репетитора", "Объяснять темы простыми шагами", () -> startMode("РЕЖИМ РЕПЕТИТОРА: объясняй простыми словами и небольшими шагами, сначала идею и обозначения, затем пример и короткое закрепление. Не пропускай вычисления."), dialog);
+
+        addToolSection(content, "ИНСТРУМЕНТЫ");
+        addToolOption(content, "📈", "Построить график", "Ввести функцию и посмотреть её график", () -> showGraphDialog(), dialog);
+        addToolOption(content, "🕘", "История вычислений", "Вернуться к предыдущим примерам", () -> showCalculationHistory(), dialog);
+        addToolOption(content, "📊", "Статистика", "Счётчик вычислений и сообщений", () -> showStatistics(), dialog);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(false);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.addView(content);
+        dialog.setView(scroll);
+        dialog.setButton(AlertDialog.BUTTON_NEGATIVE, "ЗАКРЫТЬ", (d, w) -> d.dismiss());
+        dialog.setOnShowListener(d -> {
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(GOLD);
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setBackgroundDrawable(tile(INK, 20));
+                dialog.getWindow().setLayout(getResources().getDisplayMetrics().widthPixels - dp(28), -2);
+            }
+        });
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(tile(INK, 20));
+            dialog.getWindow().setLayout(getResources().getDisplayMetrics().widthPixels - dp(28), -2);
+        }
+    }
+
+    private void addToolSection(LinearLayout parent, String label) {
+        TextView section = text(label, 10, GOLD, true);
+        section.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        section.setLetterSpacing(0.10f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(27));
+        lp.setMargins(dp(2), dp(3), 0, dp(5));
+        parent.addView(section, lp);
+    }
+
+    private void addToolOption(LinearLayout parent, String icon, String title, String subtitle, Runnable action, AlertDialog dialog) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(12), dp(10), dp(12), dp(10));
+        card.setBackground(tile(0xff293a31, 13));
+
+        TextView symbol = text(icon, 22, GOLD, true);
+        symbol.setBackground(tile(0xff3a4b3f, 11));
+        card.addView(symbol, new LinearLayout.LayoutParams(dp(46), dp(46)));
+
+        LinearLayout labels = new LinearLayout(this);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        labels.setGravity(Gravity.CENTER_VERTICAL);
+        TextView name = text(title, 14, LIGHT, true);
+        name.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        TextView detail = text(subtitle, 11, 0xffb7aa91, false);
+        detail.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        detail.setMaxLines(2);
+        labels.addView(name);
+        LinearLayout.LayoutParams detailLp = new LinearLayout.LayoutParams(-1, -2);
+        detailLp.setMargins(0, dp(3), 0, 0);
+        labels.addView(detail, detailLp);
+        LinearLayout.LayoutParams labelsLp = new LinearLayout.LayoutParams(0, -2, 1);
+        labelsLp.setMargins(dp(12), 0, dp(5), 0);
+        card.addView(labels, labelsLp);
+
+        TextView arrow = text("›", 25, 0xffb7aa91, false);
+        card.addView(arrow, new LinearLayout.LayoutParams(dp(20), dp(42)));
+        card.setOnClickListener(v -> {
+            dialog.dismiss();
+            action.run();
+        });
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
+        cardLp.setMargins(0, 0, 0, dp(8));
+        parent.addView(card, cardLp);
     }
     private void startMode(String prompt) {
         openChat(null);
