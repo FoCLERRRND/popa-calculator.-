@@ -147,8 +147,10 @@ export default {
         if (!username || password.length < 1 || password.length > 64) return json({ error: "Неверный логин или пароль." }, 401, cors);
         const user = await env.DB.prepare("SELECT id, first_name, username, password_hash, salt, password_iterations FROM users WHERE username = ?").bind(username).first();
         const iterations = user ? Math.max(100000, Math.min(300000, Number(user.password_iterations) || 100000)) : 100000;
-        const actual = user ? await passwordHash(password, fromB64url(user.salt), iterations) : new Uint8Array(32);
-        if (!user || !constantTimeEqual(b64url(actual), user.password_hash)) return json({ error: "Неверный логин или пароль." }, 401, cors);
+        const saltForCheck = user ? fromB64url(user.salt) : new Uint8Array(16);
+        const actual = await passwordHash(password, saltForCheck, iterations);
+        const hashMatches = constantTimeEqual(b64url(actual), user ? user.password_hash : "invalid-dummy-hash");
+        if (!user || !hashMatches) return json({ error: "Неверный логин или пароль." }, 401, cors);
         if (iterations < 210000) {
           const upgradedSalt = crypto.getRandomValues(new Uint8Array(16));
           const upgradedHash = await passwordHash(password, upgradedSalt, 210000);
