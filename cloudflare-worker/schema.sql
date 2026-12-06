@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS users (
   username TEXT NOT NULL UNIQUE COLLATE NOCASE,
   password_hash TEXT NOT NULL,
   salt TEXT NOT NULL,
+  password_iterations INTEGER NOT NULL DEFAULT 210000,
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_users_created_at ON users(created_at);
