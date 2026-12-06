@@ -29,7 +29,7 @@ public class MainActivity extends Activity {
     private boolean fresh = true, scientific = false;
     private LinearLayout keys;
     private Uri selectedPhoto;
-    private static final String SOLVER_URL = "https://YOUR-WORKER.workers.dev";
+    private static final String SOLVER_URL = "https://popa-math-solver.bust1516.workers.dev";
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private static final int LIGHT = 0xffeee6d5;
     private static final int DARK = 0xff34483d;
