@@ -353,7 +353,12 @@ public class MainActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(3), dp(5), dp(3), dp(4));
         pageContent.addView(box, new LinearLayout.LayoutParams(-1, -1));
-        addPageHeader("ГРАФИКИ", "Исследуй функции и их поведение");
+        TextView graphTitle = text("ГРАФИКИ", 23, LIGHT, true);
+        graphTitle.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        TextView graphSubtitle = text("Исследуй функции и их поведение", 12, 0xffb7aa91, false);
+        graphSubtitle.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        box.addView(graphTitle);
+        box.addView(graphSubtitle);
         TextView note = text("Введи функцию от x. Например: x^2, sin(x), 2*x+1", 13, 0xffb7c1b9, false);
         note.setGravity(Gravity.LEFT);
         box.addView(note);
@@ -856,67 +861,11 @@ public class MainActivity extends Activity {
     }
 
     private void openChat(String initialAnswer) {
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(14), dp(12), dp(14), dp(12));
-        panel.setBackgroundColor(INK);
-
-        TextView heading = text("♟  ПОМОЩНИК ПО МАТЕМАТИКЕ", 17, GOLD, true);
-        panel.addView(heading, new LinearLayout.LayoutParams(-1, dp(48)));
-
-        chatMessages = new LinearLayout(this);
-        chatMessages.setOrientation(LinearLayout.VERTICAL);
-        chatScroll = new ScrollView(this);
-        chatScroll.setFillViewport(true);
-        chatScroll.addView(chatMessages);
-        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(-1, 0, 1);
-        scrollLp.setMargins(0, dp(6), 0, dp(10));
-        panel.addView(chatScroll, scrollLp);
-
-        LinearLayout composer = new LinearLayout(this);
-        composer.setGravity(Gravity.CENTER_VERTICAL);
-        chatInput = new EditText(this);
-        chatInput.setTextColor(LIGHT);
-        chatInput.setHintTextColor(0xffb7aa91);
-        chatInput.setHint("Спроси или попроси дополнить...");
-        chatInput.setTextSize(15);
-        chatInput.setPadding(dp(12), dp(8), dp(12), dp(8));
-        chatInput.setBackground(tile(DARK, 8));
-        composer.addView(chatInput, new LinearLayout.LayoutParams(0, dp(52), 1));
-
-        Button send = new Button(this);
-        send.setText("➤");
-        send.setTextSize(19);
-        send.setTextColor(INK);
-        send.setBackgroundTintList(android.content.res.ColorStateList.valueOf(GOLD));
-        LinearLayout.LayoutParams sendLp = new LinearLayout.LayoutParams(dp(58), dp(52));
-        sendLp.setMargins(dp(8), 0, 0, 0);
-        composer.addView(send, sendLp);
-        panel.addView(composer);
-
-        chatDialog = new AlertDialog.Builder(this).setView(panel)
-            .setNegativeButton("Закрыть", null).create();
-        send.setOnClickListener(v -> {
-            String question = chatInput.getText().toString().trim();
-            if (!question.isEmpty()) {
-                chatInput.setText("");
-                appendChatMessage("user", question);
-                sendChatMessage(question);
-            }
-        });
-
-        if (chatHistory.isEmpty()) {
-            appendChatMessage("assistant", initialAnswer == null
-                ? "Привет! Напиши математический вопрос или попроси объяснить тему. Если ты только что решил пример по фото, продолжай задавать вопросы здесь."
-                : initialAnswer);
-        } else {
-            for (JSONObject item : chatHistory) {
-                appendChatMessage(item.optString("role"), item.optString("content"));
-            }
+        if (initialAnswer != null && chatHistory.isEmpty()) {
+            addHistory("assistant", initialAnswer);
         }
-        chatDialog.show();
-        chatDialog.getWindow().setLayout(-1, (int)(getResources().getDisplayMetrics().heightPixels * 0.82));
-        chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
+        showPage("chat");
+        if (chatScroll != null) chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
     }
 
     // Преобразует основные команды LaTeX в читаемые математические символы.
@@ -1163,7 +1112,7 @@ public class MainActivity extends Activity {
     private void sendChatMessage(String question) {
         JSONArray history = new JSONArray(chatHistory);
         addHistory("user", question);
-        if (chatDialog != null && chatDialog.isShowing()) showTyping();
+        if (chatMessages != null) showTyping();
 
         new Thread(() -> {
             HttpURLConnection connection = null;
