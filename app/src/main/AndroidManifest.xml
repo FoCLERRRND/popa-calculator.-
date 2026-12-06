@@ -3,7 +3,7 @@
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:label="попа"
         android:usesCleartextTraffic="false"
-        android:allowBackup="true">
+        android:allowBackup="false">
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
