@@ -8,6 +8,15 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Base64;
+import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
@@ -19,6 +28,8 @@ public class MainActivity extends Activity {
     private boolean fresh = true, scientific = false;
     private LinearLayout keys;
     private Uri selectedPhoto;
+    private static final String SOLVER_URL = "https://YOUR-WORKER.workers.dev";
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private static final int LIGHT = 0xffeee6d5;
     private static final int DARK = 0xff34483d;
     private static final int GOLD = 0xffc7a45b;
@@ -209,11 +220,108 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == 41 && resultCode == RESULT_OK && data != null && data.getData() != null) {
             selectedPhoto = data.getData();
-            new AlertDialog.Builder(this)
-                .setTitle("Фото выбрано")
-                .setMessage("Изображение выбрано. Чтобы распознать пример и объяснить решение, нужно подключить защищённый ИИ-сервер. Само распознавание пока не включено.")
-                .setPositiveButton("Понятно", null)
-                .show();
+            if (SOLVER_URL.contains("YOUR-WORKER")) {
+                new AlertDialog.Builder(this)
+                    .setTitle("Остался один шаг")
+                    .setMessage("Фото выбрано. Чтобы ИИ смог решить пример, сначала нужно развернуть сервер и вписать его адрес в приложение.")
+                    .setPositiveButton("Понятно", null)
+                    .show();
+                return;
+            }
+            solvePhoto(selectedPhoto);
         }
+    }
+
+    private void solvePhoto(Uri photoUri) {
+        final ProgressDialog progress = new ProgressDialog(this);
+        progress.setMessage("ИИ читает пример и готовит решение...");
+        progress.setCancelable(false);
+        progress.show();
+
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                String mime = getContentResolver().getType(photoUri);
+                if (mime == null || !(mime.equals("image/jpeg") || mime.equals("image/png") || mime.equals("image/webp"))) {
+                    throw new Exception("Поддерживаются фотографии JPG, PNG и WebP. Выбери другое изображение.");
+                }
+
+                byte[] imageBytes;
+                try (InputStream input = getContentResolver().openInputStream(photoUri);
+                     ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                    if (input == null) throw new Exception("Не удалось открыть фото.");
+                    byte[] buffer = new byte[8192];
+                    int count;
+                    while ((count = input.read(buffer)) != -1) {
+                        output.write(buffer, 0, count);
+                        if (output.size() > 4_500_000) {
+                            throw new Exception("Фото слишком большое. Выбери изображение поменьше.");
+                        }
+                    }
+                    imageBytes = output.toByteArray();
+                }
+
+                JSONObject payload = new JSONObject();
+                payload.put("mimeType", mime);
+                payload.put("imageBase64", Base64.encodeToString(imageBytes, Base64.NO_WRAP));
+
+                connection = (HttpURLConnection) new URL(SOLVER_URL).openConnection();
+                connection.setRequestMethod("POST");
+                connection.setConnectTimeout(20000);
+                connection.setReadTimeout(90000);
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+
+                try (OutputStream output = connection.getOutputStream()) {
+                    output.write(payload.toString().getBytes("UTF-8"));
+                }
+
+                int status = connection.getResponseCode();
+                InputStream responseStream = status >= 200 && status < 300
+                    ? connection.getInputStream() : connection.getErrorStream();
+                String responseText;
+                try (InputStream input = responseStream;
+                     ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                    byte[] buffer = new byte[4096];
+                    int count;
+                    while (input != null && (count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                    responseText = output.toString("UTF-8");
+                }
+
+                JSONObject response = new JSONObject(responseText);
+                if (status < 200 || status >= 300) {
+                    throw new Exception(response.optString("error", "Сервер вернул ошибку. Попробуй позже."));
+                }
+                String answer = response.optString("text", "").trim();
+                if (answer.isEmpty()) throw new Exception("ИИ не вернул решение. Попробуй сделать фото чётче.");
+
+                mainHandler.post(() -> {
+                    progress.dismiss();
+                    TextView result = text(answer, 16, LIGHT, false);
+                    result.setGravity(Gravity.LEFT);
+                    result.setPadding(dp(16), dp(12), dp(16), dp(12));
+                    result.setTextIsSelectable(true);
+                    ScrollView scroll = new ScrollView(this);
+                    scroll.addView(result);
+                    new AlertDialog.Builder(this)
+                        .setTitle("Решение по шагам")
+                        .setView(scroll)
+                        .setPositiveButton("Готово", null)
+                        .show();
+                });
+            } catch (Exception e) {
+                String message = e.getMessage() == null ? "Не удалось обработать фото." : e.getMessage();
+                mainHandler.post(() -> {
+                    progress.dismiss();
+                    new AlertDialog.Builder(this)
+                        .setTitle("Не получилось решить")
+                        .setMessage(message)
+                        .setPositiveButton("ОК", null)
+                        .show();
+                });
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }).start();
     }
 }
