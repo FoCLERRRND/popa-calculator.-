@@ -119,6 +119,7 @@ public class MainActivity extends Activity {
     }
 
     private LinearLayout appRoot, pageContent, bottomNav;
+    private AtomGLSurfaceView atomView;
     private String activePage = "home";
     private TextView bellCountdownText, bellStatusText, bellPassedText;
     private final Runnable bellTicker = new Runnable() {
@@ -152,6 +153,7 @@ public class MainActivity extends Activity {
 
     private void showPage(String page) {
         mainHandler.removeCallbacks(bellTicker);
+        if (atomView != null && !"3dlab".equals(page)) atomView.onPause();
         activePage = page;
         pageContent.removeAllViews();
         if ("home".equals(page)) buildHomePage();
@@ -168,12 +170,57 @@ public class MainActivity extends Activity {
         else if ("reference".equals(page)) buildReferencePage();
         else if ("planner".equals(page)) buildPlannerPage();
         else if ("chess".equals(page)) buildChessPage();
+        else if ("3dlab".equals(page)) build3dLabPage();
         buildBottomNav();
         pageContent.post(() -> {
             animatePageTree(pageContent, 0);
             installPressAnimations(pageContent);
             installPressAnimations(bottomNav);
         });
+    }
+
+
+    private void build3dLabPage() {
+        addPageHeader("3D-ЛАБОРАТОРИЯ", "ИНТЕРАКТИВНЫЕ МОДЕЛИ · OPENGL");
+        LinearLayout intro = new LinearLayout(this);
+        intro.setOrientation(LinearLayout.VERTICAL);
+        intro.setPadding(dp(16), dp(12), dp(16), dp(12));
+        intro.setBackground(tile(0xff111a28, 22));
+        TextView modelName = text("АТОМ · МОДЕЛЬ БОРА", 15, LIGHT, true);
+        modelName.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        intro.addView(modelName);
+        TextView modelInfo = text("Детализированное ядро, три объёмные орбиты и электроны на независимых траекториях.", 11, 0xffaebdd0, false);
+        modelInfo.setGravity(Gravity.LEFT);
+        modelInfo.setPadding(0, dp(5), 0, 0);
+        intro.addView(modelInfo);
+        LinearLayout.LayoutParams introLp = new LinearLayout.LayoutParams(-1, -2);
+        introLp.setMargins(0, 0, 0, dp(8));
+        pageContent.addView(intro, introLp);
+
+        atomView = new AtomGLSurfaceView(this);
+        atomView.setBackgroundColor(0xff080d18);
+        LinearLayout.LayoutParams sceneLp = new LinearLayout.LayoutParams(-1, 0, 1f);
+        sceneLp.setMargins(0, dp(2), 0, dp(8));
+        pageContent.addView(atomView, sceneLp);
+
+        TextView controls = text("ПРОВЕДИ ПАЛЬЦЕМ — ВРАЩЕНИЕ     ·     СВЕДИ / РАЗВЕДИ ПАЛЬЦЫ — МАСШТАБ", 10, 0xffc1cde0, true);
+        controls.setBackground(tile(0xff172131, 16));
+        controls.setPadding(dp(8), dp(12), dp(8), dp(12));
+        pageContent.addView(controls, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView note = text("Электроны движутся автоматически. Потяни модель, чтобы рассмотреть её с любой стороны.", 10, 0xff8e9db2, false);
+        note.setPadding(dp(4), dp(8), dp(4), dp(2));
+        pageContent.addView(note);
+    }
+
+    @Override protected void onPause() {
+        if (atomView != null) atomView.onPause();
+        super.onPause();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (atomView != null && "3dlab".equals(activePage)) atomView.onResume();
     }
 
     private void animatePageTree(ViewGroup group, int depth) {
@@ -305,6 +352,8 @@ public class MainActivity extends Activity {
         LinearLayout row7=new LinearLayout(this);row7.setOrientation(LinearLayout.HORIZONTAL);
         addHomeGridCard(row7,"⏱","Звонки","Таймер до звонка и прогресс уроков",()->showPage("bells"));
         addHomeGridCard(row7,"▤","Расписание","Предметы и кабинеты",()->showPage("schedule"));body.addView(row7);
+        LinearLayout row8=new LinearLayout(this);row8.setOrientation(LinearLayout.HORIZONTAL);
+        addHomeGridCard(row8,"✧","3D-лаборатория","Живые модели: вращай и изучай",()->showPage("3dlab"));body.addView(row8);
 
         TextView footer = text("ТВОЯ МАТЕМАТИКА. ТВОИ ПРАВИЛА.", 10, 0xff8e9b90, true);
         footer.setPadding(0, dp(18), 0, dp(8));
