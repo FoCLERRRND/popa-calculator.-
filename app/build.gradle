@@ -14,4 +14,9 @@ android {
 
 dependencies {
     implementation 'androidx.core:core:1.13.1'
+
+    // Filament real-time 3D engine and glTF/GLB model pipeline.
+    implementation 'com.google.android.filament:filament-android:1.56.0'
+    implementation 'com.google.android.filament:gltfio-android:1.56.0'
+    implementation 'com.google.android.filament:filament-utils-android:1.56.0'
 }
