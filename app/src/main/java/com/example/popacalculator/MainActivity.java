@@ -9,6 +9,11 @@ import android.provider.MediaStore;
 import androidx.core.content.FileProvider;
 import java.io.File;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ReplacementSpan;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -439,6 +444,99 @@ public class MainActivity extends Activity {
         return -1;
     }
 
+    // Рисует дробь вертикально: числитель над чертой, знаменатель под ней.
+    private SpannableStringBuilder formatMathSpannable(String input) {
+        String source = formatMathText(input);
+        SpannableStringBuilder result = new SpannableStringBuilder();
+        int i = 0;
+        while (i < source.length()) {
+            if (source.charAt(i) == '(') {
+                int numeratorEnd = matchingParen(source, i);
+                if (numeratorEnd > i && numeratorEnd + 2 < source.length()
+                        && source.charAt(numeratorEnd + 1) == '/'
+                        && source.charAt(numeratorEnd + 2) == '(') {
+                    int denominatorStart = numeratorEnd + 2;
+                    int denominatorEnd = matchingParen(source, denominatorStart);
+                    if (denominatorEnd > denominatorStart) {
+                        String numerator = source.substring(i + 1, numeratorEnd);
+                        String denominator = source.substring(denominatorStart + 1, denominatorEnd);
+                        int spanStart = result.length();
+                        result.append('\uFFFC');
+                        result.setSpan(new FractionSpan(numerator, denominator),
+                                spanStart, result.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        i = denominatorEnd + 1;
+                        continue;
+                    }
+                }
+            }
+            result.append(source.charAt(i));
+            i++;
+        }
+        return result;
+    }
+
+    private int matchingParen(String value, int start) {
+        if (start >= value.length() || value.charAt(start) != '(') return -1;
+        int depth = 0;
+        for (int i = start; i < value.length(); i++) {
+            if (value.charAt(i) == '(') depth++;
+            else if (value.charAt(i) == ')') {
+                depth--;
+                if (depth == 0) return i;
+            }
+        }
+        return -1;
+    }
+
+    private static class FractionSpan extends ReplacementSpan {
+        private final String numerator;
+        private final String denominator;
+
+        FractionSpan(String numerator, String denominator) {
+            this.numerator = numerator;
+            this.denominator = denominator;
+        }
+
+        private Paint fractionPaint(Paint source) {
+            Paint p = new Paint(source);
+            p.setAntiAlias(true);
+            p.setTextSize(source.getTextSize() * 0.82f);
+            return p;
+        }
+
+        @Override public int getSize(Paint paint, CharSequence text, int start, int end,
+                                     Paint.FontMetricsInt fm) {
+            Paint p = fractionPaint(paint);
+            float width = Math.max(p.measureText(numerator), p.measureText(denominator));
+            float gap = paint.getTextSize() * 0.22f;
+            if (fm != null) {
+                int height = (int)Math.ceil(p.getTextSize() * 2.0f);
+                fm.ascent = -height;
+                fm.top = fm.ascent;
+                fm.descent = (int)Math.ceil(p.getTextSize() * 0.35f);
+                fm.bottom = fm.descent;
+            }
+            return (int)Math.ceil(width + gap * 2.0f);
+        }
+
+        @Override public void draw(Canvas canvas, CharSequence text, int start, int end,
+                                   float x, int top, int y, int bottom, Paint paint) {
+            Paint p = fractionPaint(paint);
+            float width = Math.max(p.measureText(numerator), p.measureText(denominator));
+            float center = x + width / 2.0f + paint.getTextSize() * 0.22f;
+            float upperBaseline = y - p.getTextSize() * 0.42f;
+            float lowerBaseline = y + p.getTextSize() * 0.88f;
+            canvas.drawText(numerator, center - p.measureText(numerator) / 2.0f,
+                    upperBaseline, p);
+            Paint line = new Paint(paint);
+            line.setStrokeWidth(Math.max(1.0f, paint.getTextSize() * 0.055f));
+            canvas.drawLine(center - width / 2.0f, y + p.getTextSize() * 0.12f,
+                    center + width / 2.0f, y + p.getTextSize() * 0.12f, line);
+            canvas.drawText(denominator, center - p.measureText(denominator) / 2.0f,
+                    lowerBaseline, p);
+        }
+    }
+
     private void appendChatMessage(String role, String message) {
         if (chatMessages == null) return;
         boolean user = role.equals("user");
@@ -452,7 +550,8 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams senderLp = new LinearLayout.LayoutParams(-1, dp(18));
         messageBlock.addView(sender, senderLp);
 
-        TextView bubble = text(user ? message : formatMathText(message), 15, user ? INK : LIGHT, false);
+        TextView bubble = text(user ? message : "", 15, user ? INK : LIGHT, false);
+        if (!user) bubble.setText(formatMathSpannable(message));
         bubble.setGravity(Gravity.LEFT);
         bubble.setTypeface(Typeface.create(user ? "sans-serif" : "serif", Typeface.NORMAL));
         bubble.setLineSpacing(dp(3), 1.0f);
