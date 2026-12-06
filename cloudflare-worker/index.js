@@ -141,12 +141,12 @@ export default {
         const password = String(body.password || "");
         const ip = clientIp(request);
         if (!(await consumeLimit(env.DB, "login-ip:" + ip, 20, 900)) ||
-            !(await consumeLimit(env.DB, "login-user:" + username, 8, 900))) {
+            !(await consumeLimit(env.DB, "login-user:" + ip + ":" + username, 8, 900))) {
           return json({ error: "Слишком много попыток входа. Подожди 15 минут." }, 429, cors);
         }
         if (!username || password.length < 1 || password.length > 64) return json({ error: "Неверный логин или пароль." }, 401, cors);
         const user = await env.DB.prepare("SELECT id, first_name, username, password_hash, salt, password_iterations FROM users WHERE username = ?").bind(username).first();
-        const iterations = user ? Math.max(100000, Math.min(300000, Number(user.password_iterations) || 100000)) : 100000;
+        const iterations = user ? Math.max(100000, Math.min(300000, Number(user.password_iterations) || 100000)) : 210000;
         const saltForCheck = user ? fromB64url(user.salt) : new Uint8Array(16);
         const actual = await passwordHash(password, saltForCheck, iterations);
         const hashMatches = constantTimeEqual(b64url(actual), user ? user.password_hash : "invalid-dummy-hash");
