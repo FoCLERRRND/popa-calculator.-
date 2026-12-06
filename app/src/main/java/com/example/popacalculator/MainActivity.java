@@ -89,78 +89,372 @@ public class MainActivity extends Activity {
         return t;
     }
 
+    private LinearLayout appRoot, pageContent, bottomNav;
+    private String activePage = "home";
+
     private void build() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(12), dp(12), dp(12), dp(10));
-        root.setBackgroundColor(INK);
-        root.setOnApplyWindowInsetsListener((view, insets) -> {
-            view.setPadding(
-                dp(12) + insets.getSystemWindowInsetLeft(),
-                dp(12) + insets.getSystemWindowInsetTop(),
+        appRoot = new LinearLayout(this);
+        appRoot.setOrientation(LinearLayout.VERTICAL);
+        appRoot.setBackgroundColor(INK);
+        appRoot.setPadding(dp(12), dp(10), dp(12), dp(6));
+        appRoot.setOnApplyWindowInsetsListener((view, insets) -> {
+            view.setPadding(dp(12) + insets.getSystemWindowInsetLeft(),
+                dp(10) + insets.getSystemWindowInsetTop(),
                 dp(12) + insets.getSystemWindowInsetRight(),
-                dp(10) + insets.getSystemWindowInsetBottom()
-            );
+                dp(6) + insets.getSystemWindowInsetBottom());
             return insets;
         });
-        setContentView(root);
+        pageContent = new LinearLayout(this);
+        pageContent.setOrientation(LinearLayout.VERTICAL);
+        appRoot.addView(pageContent, new LinearLayout.LayoutParams(-1, 0, 1));
+        bottomNav = new LinearLayout(this);
+        bottomNav.setOrientation(LinearLayout.HORIZONTAL);
+        bottomNav.setGravity(Gravity.CENTER);
+        bottomNav.setPadding(dp(4), dp(5), dp(4), dp(2));
+        bottomNav.setBackground(tile(0xff202e26, 18));
+        appRoot.addView(bottomNav, new LinearLayout.LayoutParams(-1, dp(62)));
+        setContentView(appRoot);
+        showPage("home");
+    }
 
+    private void showPage(String page) {
+        activePage = page;
+        pageContent.removeAllViews();
+        if ("home".equals(page)) buildHomePage();
+        else if ("calculator".equals(page)) buildCalculatorPage();
+        else if ("chat".equals(page)) buildChatPage();
+        else if ("graphs".equals(page)) buildGraphPage();
+        else if ("tools".equals(page)) buildToolsPage();
+        else if ("history".equals(page)) buildHistoryPage();
+        else if ("stats".equals(page)) buildStatsPage();
+        buildBottomNav();
+    }
+
+    private void addPageHeader(String title, String subtitle) {
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setPadding(dp(4), dp(5), dp(4), dp(12));
+        TextView t = text(title, 23, LIGHT, true);
+        t.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        TextView sub = text(subtitle, 12, 0xffb7aa91, false);
+        sub.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        header.addView(t);
+        header.addView(sub);
+        pageContent.addView(header);
+    }
+
+    private void addHomeCard(LinearLayout parent, String icon, String title, String detail, Runnable action) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(15), dp(14), dp(12), dp(12));
+        card.setBackground(tile(0xff26392f, 17));
+        TextView glyph = text(icon, 25, GOLD, true);
+        glyph.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        card.addView(glyph, new LinearLayout.LayoutParams(-1, dp(37)));
+        TextView name = text(title, 15, LIGHT, true);
+        name.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        card.addView(name);
+        TextView desc = text(detail, 11, 0xffb7c1b9, false);
+        desc.setGravity(Gravity.LEFT | Gravity.TOP);
+        desc.setMaxLines(2);
+        LinearLayout.LayoutParams descLp = new LinearLayout.LayoutParams(-1, dp(32));
+        descLp.setMargins(0, dp(3), 0, 0);
+        card.addView(desc, descLp);
+        card.setOnClickListener(v -> action.run());
+        parent.addView(card, new LinearLayout.LayoutParams(-1, dp(112)));
+    }
+
+    private void buildHomePage() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(2), dp(8), dp(2), dp(14));
+        scroll.addView(body);
+        pageContent.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
+
+        LinearLayout brand = new LinearLayout(this);
+        brand.setGravity(Gravity.CENTER_VERTICAL);
+        TextView logo = text("♟", 27, GOLD, true);
+        logo.setBackground(tile(0xff304638, 14));
+        brand.addView(logo, new LinearLayout.LayoutParams(dp(50), dp(50)));
+        LinearLayout labels = new LinearLayout(this);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        labels.setPadding(dp(12), 0, 0, 0);
+        TextView name = text("ПОПА", 22, LIGHT, true); name.setGravity(Gravity.LEFT);
+        TextView tagline = text("CHESS MATH STUDIO", 10, GOLD, true); tagline.setGravity(Gravity.LEFT);
+        tagline.setLetterSpacing(0.14f);
+        labels.addView(name); labels.addView(tagline);
+        brand.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
+        body.addView(brand);
+
+        TextView welcome = text("Привет! Что будем делать сегодня?", 21, LIGHT, true);
+        welcome.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        welcome.setPadding(dp(2), dp(23), dp(2), dp(14));
+        body.addView(welcome);
+
+        LinearLayout row1 = new LinearLayout(this);
+        row1.setOrientation(LinearLayout.HORIZONTAL);
+        addHomeGridCard(row1, "＋", "Калькулятор", "Обычный и научный", () -> showPage("calculator"));
+        addHomeGridCard(row1, "♟", "ИИ-репетитор", "Полноценный чат", () -> openChat(null));
+        body.addView(row1);
+        LinearLayout row2 = new LinearLayout(this);
+        row2.setOrientation(LinearLayout.HORIZONTAL);
+        addHomeGridCard(row2, "▧", "Решить по фото", "Сфотографируй задание", () -> choosePhoto());
+        addHomeGridCard(row2, "⌁", "Графики", "Строй функции", () -> showPage("graphs"));
+        body.addView(row2);
+        LinearLayout row3 = new LinearLayout(this);
+        row3.setOrientation(LinearLayout.HORIZONTAL);
+        addHomeGridCard(row3, "📐", "Инструменты", "Геометрия и проверка", () -> showPage("tools"));
+        addHomeGridCard(row3, "◷", "История", "Твои вычисления", () -> showPage("history"));
+        body.addView(row3);
+
+        TextView footer = text("ТВОЯ МАТЕМАТИКА. ТВОИ ПРАВИЛА.", 10, 0xff8e9b90, true);
+        footer.setPadding(0, dp(18), 0, dp(8));
+        body.addView(footer);
+    }
+
+    private void addHomeGridCard(LinearLayout row, String icon, String title, String detail, Runnable action) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(13), dp(12), dp(8), dp(9));
+        card.setBackground(tile(0xff26392f, 16));
+        TextView glyph = text(icon, 23, GOLD, true); glyph.setGravity(Gravity.LEFT);
+        card.addView(glyph, new LinearLayout.LayoutParams(-1, dp(34)));
+        TextView label = text(title, 13, LIGHT, true); label.setGravity(Gravity.LEFT);
+        card.addView(label);
+        TextView sub = text(detail, 10, 0xffb7c1b9, false); sub.setGravity(Gravity.LEFT);
+        sub.setMaxLines(2);
+        card.addView(sub, new LinearLayout.LayoutParams(-1, dp(29)));
+        card.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(112), 1);
+        lp.setMargins(dp(3), dp(4), dp(3), dp(4));
+        row.addView(card, lp);
+    }
+
+    private void buildCalculatorPage() {
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(2), dp(3), dp(2), 0);
+        pageContent.addView(body, new LinearLayout.LayoutParams(-1, -1));
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = text("♟  ПОПА", 21, LIGHT, true);
-        title.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
-        header.addView(title, new LinearLayout.LayoutParams(0, dp(48), 1));
+        TextView title = text("КАЛЬКУЛЯТОР", 19, LIGHT, true);
+        title.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        header.addView(title, new LinearLayout.LayoutParams(0, dp(42), 1));
+        TextView mode = text(scientific ? "123" : "ƒx", 15, GOLD, true);
+        mode.setBackground(tile(DARK, 10));
+        mode.setPadding(dp(16), 0, dp(16), 0);
+        mode.setOnClickListener(v -> { scientific = !scientific; showPage("calculator"); });
+        header.addView(mode, new LinearLayout.LayoutParams(-2, dp(40)));
+        body.addView(header);
 
-        Button mode = new Button(this);
-        mode.setText("ƒx");
-        mode.setTextColor(LIGHT);
-        mode.setBackgroundTintList(android.content.res.ColorStateList.valueOf(DARK));
-        mode.setOnClickListener(v -> {
-            scientific = !scientific;
-            mode.setText(scientific ? "123" : "ƒx");
-            buildKeys();
-        });
-        header.addView(mode);
-        root.addView(header);
-
-        TextView photo = text("▧  РЕШИТЬ ПРИМЕР ПО ФОТО", 14, INK, true);
-        photo.setBackground(tile(GOLD, 8));
+        TextView photo = text("▧  РЕШИТЬ ПРИМЕР ПО ФОТО", 13, INK, true);
+        photo.setBackground(tile(GOLD, 11));
         photo.setOnClickListener(v -> choosePhoto());
-        LinearLayout.LayoutParams photoLp = new LinearLayout.LayoutParams(-1, dp(46));
-        photoLp.setMargins(0, dp(8), 0, dp(8));
-        root.addView(photo, photoLp);
+        LinearLayout.LayoutParams photoLp = new LinearLayout.LayoutParams(-1, dp(43));
+        photoLp.setMargins(0, dp(5), 0, dp(6));
+        body.addView(photo, photoLp);
 
-        TextView tools = text("♜  ИНСТРУМЕНТЫ И РЕЖИМЫ", 13, LIGHT, true);
-        tools.setBackground(tile(DARK, 8)); tools.setOnClickListener(v -> showTools());
-        LinearLayout.LayoutParams toolsLp = new LinearLayout.LayoutParams(-1, dp(40));
-        toolsLp.setMargins(0, 0, 0, dp(7)); root.addView(tools, toolsLp);
-
-        TextView chat = text("♙  ТЕКСТОВЫЙ ЧАТ С ИИ", 14, LIGHT, true);
-        chat.setBackground(tile(DARK, 8));
-        chat.setOnClickListener(v -> openChat(null));
-        LinearLayout.LayoutParams chatLp = new LinearLayout.LayoutParams(-1, dp(44));
-        chatLp.setMargins(0, 0, 0, dp(8));
-        root.addView(chat, chatLp);
-
-        expression = text("", 17, 0xffc7bda9, false);
+        expression = text("", 15, 0xffc7bda9, false);
         expression.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-        root.addView(expression, new LinearLayout.LayoutParams(-1, dp(34)));
-
-        display = text(current, 48, LIGHT, true);
+        body.addView(expression, new LinearLayout.LayoutParams(-1, dp(28)));
+        display = text(current, 43, LIGHT, true);
         display.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         display.setSingleLine(true);
-        root.addView(display, new LinearLayout.LayoutParams(-1, dp(88)));
-
-        TextView motto = text("♜   CHESS CALCULATOR   ♞", 11, 0xffb7aa91, true);
-        root.addView(motto, new LinearLayout.LayoutParams(-1, dp(25)));
-
+        body.addView(display, new LinearLayout.LayoutParams(-1, dp(72)));
+        TextView motto = text("♜   CHESS CALCULATOR   ♞", 10, 0xffb7aa91, true);
+        body.addView(motto, new LinearLayout.LayoutParams(-1, dp(22)));
         keys = new LinearLayout(this);
         keys.setOrientation(LinearLayout.VERTICAL);
         ScrollView keyScroll = new ScrollView(this);
         keyScroll.setFillViewport(false);
         keyScroll.addView(keys);
-        root.addView(keyScroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        body.addView(keyScroll, new LinearLayout.LayoutParams(-1, 0, 1));
         buildKeys();
+        show();
+    }
+
+    private void buildChatPage() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(2), dp(3), dp(2), dp(5));
+        pageContent.addView(panel, new LinearLayout.LayoutParams(-1, -1));
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        TextView icon = text("♟", 25, GOLD, true);
+        icon.setBackground(tile(0xff304638, 12));
+        heading.addView(icon, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        LinearLayout names = new LinearLayout(this);
+        names.setOrientation(LinearLayout.VERTICAL);
+        names.setPadding(dp(10), 0, 0, 0);
+        TextView title = text("ПОПА ИИ", 17, LIGHT, true); title.setGravity(Gravity.LEFT);
+        TextView sub = text("МАТЕМАТИЧЕСКИЙ ПОМОЩНИК", 9, GOLD, true); sub.setGravity(Gravity.LEFT);
+        names.addView(title); names.addView(sub);
+        heading.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView clear = text("＋", 25, GOLD, true);
+        clear.setOnClickListener(v -> {
+            chatHistory.clear(); saveChatHistory(); chatMessages.removeAllViews();
+            appendChatMessage("assistant", "Новый диалог начат! Отправь пример или задай вопрос.");
+        });
+        heading.addView(clear, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        panel.addView(heading);
+
+        chatMessages = new LinearLayout(this);
+        chatMessages.setOrientation(LinearLayout.VERTICAL);
+        chatScroll = new ScrollView(this);
+        chatScroll.setFillViewport(true);
+        chatScroll.setBackground(tile(0xff1d2a23, 16));
+        chatScroll.addView(chatMessages);
+        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(-1, 0, 1);
+        scrollLp.setMargins(0, dp(9), 0, dp(9));
+        panel.addView(chatScroll, scrollLp);
+
+        if (chatHistory.isEmpty()) {
+            appendChatMessage("assistant", "Привет! Я ПОПА ИИ. Можешь отправить пример, фотографию или задать любой вопрос по математике.");
+        } else {
+            for (int i=0; i<chatHistory.size(); i++) {
+                JSONObject item = chatHistory.get(i);
+                appendChatMessage(item.optString("role", "assistant"), item.optString("content", ""));
+            }
+        }
+
+        LinearLayout composer = new LinearLayout(this);
+        composer.setGravity(Gravity.CENTER_VERTICAL);
+        chatInput = new EditText(this);
+        chatInput.setTextColor(LIGHT);
+        chatInput.setHintTextColor(0xffb7aa91);
+        chatInput.setHint("Напиши сообщение...");
+        chatInput.setTextSize(15);
+        chatInput.setPadding(dp(12), dp(8), dp(12), dp(8));
+        chatInput.setBackground(tile(DARK, 12));
+        composer.addView(chatInput, new LinearLayout.LayoutParams(0, dp(52), 1));
+        TextView photo = text("▧", 21, GOLD, true);
+        photo.setOnClickListener(v -> choosePhoto());
+        LinearLayout.LayoutParams photoLp = new LinearLayout.LayoutParams(dp(43), dp(50));
+        photoLp.setMargins(dp(5), 0, dp(4), 0);
+        composer.addView(photo, photoLp);
+        TextView send = text("➤", 21, INK, true);
+        send.setBackground(tile(GOLD, 12));
+        send.setOnClickListener(v -> {
+            String question = chatInput.getText().toString().trim();
+            if (!question.isEmpty()) {
+                chatInput.setText("");
+                appendChatMessage("user", question);
+                sendChatMessage(question);
+            }
+        });
+        composer.addView(send, new LinearLayout.LayoutParams(dp(52), dp(50)));
+        panel.addView(composer);
+    }
+
+    private void buildGraphPage() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(3), dp(5), dp(3), dp(4));
+        pageContent.addView(box, new LinearLayout.LayoutParams(-1, -1));
+        addPageHeader("ГРАФИКИ", "Исследуй функции и их поведение");
+        TextView note = text("Введи функцию от x. Например: x^2, sin(x), 2*x+1", 13, 0xffb7c1b9, false);
+        note.setGravity(Gravity.LEFT);
+        box.addView(note);
+        EditText input = new EditText(this);
+        input.setSingleLine(true); input.setText("x^2"); input.setTextColor(LIGHT);
+        input.setHintTextColor(0xffb7aa91); input.setHint("Функция от x");
+        input.setPadding(dp(13), dp(10), dp(13), dp(10)); input.setBackground(tile(DARK, 12));
+        LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(-1, dp(52));
+        inputLp.setMargins(0, dp(12), 0, dp(10)); box.addView(input, inputLp);
+        TextView plot = text("ПОСТРОИТЬ ГРАФИК", 14, INK, true);
+        plot.setBackground(tile(GOLD, 12));
+        plot.setOnClickListener(v -> showGraph(input.getText().toString().trim()));
+        box.addView(plot, new LinearLayout.LayoutParams(-1, dp(48)));
+        TextView examples = text("Примеры: x^2     sin(x)     cos(x)     2*x+1", 12, 0xffb7c1b9, false);
+        examples.setPadding(0, dp(14), 0, 0);
+        box.addView(examples);
+    }
+
+    private void buildToolsPage() {
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(3), dp(5), dp(3), dp(12));
+        scroll.addView(body);
+        pageContent.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
+        addPageHeader("ИНСТРУМЕНТЫ", "Умные режимы для решения задач");
+        addHomeCard(body, "✓", "Проверка решения", "Найди ошибки и получи объяснение", () -> startMode("ПРОВЕРКА РЕШЕНИЯ: независимо проверь моё решение, найди ошибки, объясни исправления и покажи правильный ход."));
+        addHomeCard(body, "📐", "Геометрия", "Дано, найти, формулы и доказательства", () -> startMode("ПОМОЩНИК ПО ГЕОМЕТРИИ: выписывай дано и найти, подбирай теоремы и формулы, объясняй каждый шаг."));
+        addHomeCard(body, "🎓", "Репетитор", "Объясняй темы простыми шагами", () -> startMode("РЕЖИМ РЕПЕТИТОРА: объясняй простыми словами и небольшими шагами, приводи пример и проверяй понимание."));
+        addHomeCard(body, "▥", "Статистика", "Твоя активность в приложении", () -> showPage("stats"));
+    }
+
+    private void buildHistoryPage() {
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(3), dp(5), dp(3), 0);
+        pageContent.addView(body, new LinearLayout.LayoutParams(-1, -1));
+        addPageHeader("ИСТОРИЯ", "Сохранённые вычисления");
+        if (calculationHistory.isEmpty()) {
+            TextView empty = text("Здесь появятся твои вычисления.", 14, 0xffb7c1b9, false);
+            body.addView(empty);
+        } else {
+            for (String line : calculationHistory) {
+                TextView item = text(line, 14, LIGHT, false);
+                item.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+                item.setPadding(dp(13), dp(9), dp(13), dp(9));
+                item.setBackground(tile(0xff26392f, 12));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                lp.setMargins(0, 0, 0, dp(6));
+                body.addView(item, lp);
+                item.setOnClickListener(v -> {
+                    int eq = line.lastIndexOf(" = ");
+                    if (eq >= 0) { current = line.substring(eq + 3); fresh = true; showPage("calculator"); }
+                });
+            }
+        }
+        TextView clear = text("ОЧИСТИТЬ ИСТОРИЮ", 12, GOLD, true);
+        clear.setBackground(tile(DARK, 10));
+        clear.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("Очистить историю?").setPositiveButton("Очистить", (d,w) -> {
+            calculationHistory.clear(); prefs.edit().remove("calc_history").apply(); showPage("history");
+        }).setNegativeButton("Отмена", null).show());
+        LinearLayout.LayoutParams clearLp = new LinearLayout.LayoutParams(-1, dp(44));
+        clearLp.setMargins(0, dp(10), 0, 0);
+        body.addView(clear, clearLp);
+    }
+
+    private void buildStatsPage() {
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(3), dp(5), dp(3), 0);
+        pageContent.addView(body, new LinearLayout.LayoutParams(-1, -1));
+        addPageHeader("СТАТИСТИКА", "Твой прогресс в ПОПА");
+        addHomeCard(body, "＝", "Вычисления", String.valueOf(calculationHistory.size()) + " сохранено", () -> showPage("history"));
+        addHomeCard(body, "♟", "Сообщения ИИ", String.valueOf(chatHistory.size()) + " сообщений в истории", () -> openChat(null));
+        addHomeCard(body, "ƒx", "Научный режим", scientific ? "Включён" : "Выключен", () -> { scientific = !scientific; showPage("stats"); });
+    }
+
+    private void buildBottomNav() {
+        bottomNav.removeAllViews();
+        addNavItem("⌂", "Главная", "home");
+        addNavItem("＋", "Кальк.", "calculator");
+        addNavItem("♟", "ИИ-чат", "chat");
+        addNavItem("⌁", "Графики", "graphs");
+        addNavItem("▦", "Ещё", "tools");
+    }
+
+    private void addNavItem(String glyph, String label, String page) {
+        boolean selected = activePage.equals(page) || (page.equals("tools") && (activePage.equals("history") || activePage.equals("stats")));
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER);
+        TextView icon = text(glyph, 20, selected ? GOLD : 0xffaeb9af, true);
+        TextView name = text(label, 9, selected ? GOLD : 0xffaeb9af, selected);
+        item.addView(icon);
+        item.addView(name);
+        item.setOnClickListener(v -> {
+            if (page.equals("chat")) openChat(null);
+            else if (page.equals("tools")) showPage("tools");
+            else showPage(page);
+        });
+        bottomNav.addView(item, new LinearLayout.LayoutParams(0, -1, 1));
     }
 
     private void buildKeys() {
