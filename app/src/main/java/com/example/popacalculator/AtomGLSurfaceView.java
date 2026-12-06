@@ -27,7 +27,9 @@ public final class AtomGLSurfaceView extends GLSurfaceView {
     public AtomGLSurfaceView(Context context) {
         super(context);
         setEGLContextClientVersion(2);
-        setEGLConfigChooser(8, 8, 8, 8, 16, 0);
+        // Avoid requiring an 8-bit alpha EGL surface: many phones do not expose one,
+        // which can leave GLSurfaceView showing only its background color.
+        setEGLConfigChooser(8, 8, 8, 0, 16, 0);
         setPreserveEGLContextOnPause(true);
         atomRenderer = new AtomRenderer();
         setRenderer(atomRenderer);
