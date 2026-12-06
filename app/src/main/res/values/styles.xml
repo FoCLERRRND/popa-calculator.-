@@ -1,0 +1,30 @@
+<resources>
+    <style name="PopaTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#83AFFF</item>
+        <item name="android:colorControlActivated">#83AFFF</item>
+        <item name="android:colorControlHighlight">#3383AFFF</item>
+        <item name="android:colorControlNormal">#8290A6</item>
+        <item name="android:textColorPrimary">#F3F6FC</item>
+        <item name="android:textColorSecondary">#A5B0C2</item>
+        <item name="android:windowBackground">#080B12</item>
+        <item name="android:statusBarColor">#080B12</item>
+        <item name="android:navigationBarColor">#080B12</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+
+    <style name="PopaDialogTheme" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#83AFFF</item>
+        <item name="android:colorControlActivated">#83AFFF</item>
+        <item name="android:colorControlHighlight">#3383AFFF</item>
+        <item name="android:textColorPrimary">#F3F6FC</item>
+        <item name="android:textColorSecondary">#A5B0C2</item>
+        <item name="android:windowBackground">@drawable/popa_dialog_background</item>
+        <item name="android:windowMinWidthMajor">88%</item>
+        <item name="android:windowMinWidthMinor">88%</item>
+    </style>
+</resources>
