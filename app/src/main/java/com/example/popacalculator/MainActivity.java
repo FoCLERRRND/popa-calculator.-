@@ -17,6 +17,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Base64;
 import org.json.JSONObject;
+import org.json.JSONArray;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -26,6 +27,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
 import java.util.Locale;
+import java.util.ArrayList;
 
 public class MainActivity extends Activity {
     private TextView display, expression;
@@ -34,6 +36,11 @@ public class MainActivity extends Activity {
     private LinearLayout keys;
     private Uri selectedPhoto;
     private Uri cameraPhotoUri;
+    private final ArrayList<JSONObject> chatHistory = new ArrayList<>();
+    private LinearLayout chatMessages;
+    private ScrollView chatScroll;
+    private EditText chatInput;
+    private AlertDialog chatDialog;
     private static final String SOLVER_URL = "https://popa-math-solver.bust1516.workers.dev";
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private static final int LIGHT = 0xffeee6d5;
@@ -101,6 +108,13 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams photoLp = new LinearLayout.LayoutParams(-1, dp(46));
         photoLp.setMargins(0, dp(8), 0, dp(8));
         root.addView(photo, photoLp);
+
+        TextView chat = text("♙  ТЕКСТОВЫЙ ЧАТ С ИИ", 14, LIGHT, true);
+        chat.setBackground(tile(DARK, 8));
+        chat.setOnClickListener(v -> openChat(null));
+        LinearLayout.LayoutParams chatLp = new LinearLayout.LayoutParams(-1, dp(44));
+        chatLp.setMargins(0, 0, 0, dp(8));
+        root.addView(chat, chatLp);
 
         expression = text("", 17, 0xffc7bda9, false);
         expression.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
@@ -283,6 +297,156 @@ public class MainActivity extends Activity {
         solvePhoto(selectedPhoto);
     }
 
+    private void addHistory(String role, String content) {
+        try {
+            JSONObject item = new JSONObject();
+            item.put("role", role);
+            item.put("content", content);
+            chatHistory.add(item);
+            while (chatHistory.size() > 12) chatHistory.remove(0);
+        } catch (Exception ignored) { }
+    }
+
+    private void openChat(String initialAnswer) {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(14), dp(12), dp(14), dp(12));
+        panel.setBackgroundColor(INK);
+
+        TextView heading = text("♟  ПОМОЩНИК ПО МАТЕМАТИКЕ", 17, GOLD, true);
+        panel.addView(heading, new LinearLayout.LayoutParams(-1, dp(48)));
+
+        chatMessages = new LinearLayout(this);
+        chatMessages.setOrientation(LinearLayout.VERTICAL);
+        chatScroll = new ScrollView(this);
+        chatScroll.setFillViewport(true);
+        chatScroll.addView(chatMessages);
+        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(-1, 0, 1);
+        scrollLp.setMargins(0, dp(6), 0, dp(10));
+        panel.addView(chatScroll, scrollLp);
+
+        LinearLayout composer = new LinearLayout(this);
+        composer.setGravity(Gravity.CENTER_VERTICAL);
+        chatInput = new EditText(this);
+        chatInput.setTextColor(LIGHT);
+        chatInput.setHintTextColor(0xffb7aa91);
+        chatInput.setHint("Спроси или попроси дополнить...");
+        chatInput.setTextSize(15);
+        chatInput.setPadding(dp(12), dp(8), dp(12), dp(8));
+        chatInput.setBackground(tile(DARK, 8));
+        composer.addView(chatInput, new LinearLayout.LayoutParams(0, dp(52), 1));
+
+        Button send = new Button(this);
+        send.setText("➤");
+        send.setTextSize(19);
+        send.setTextColor(INK);
+        send.setBackgroundTintList(android.content.res.ColorStateList.valueOf(GOLD));
+        LinearLayout.LayoutParams sendLp = new LinearLayout.LayoutParams(dp(58), dp(52));
+        sendLp.setMargins(dp(8), 0, 0, 0);
+        composer.addView(send, sendLp);
+        panel.addView(composer);
+
+        chatDialog = new AlertDialog.Builder(this).setView(panel)
+            .setNegativeButton("Закрыть", null).create();
+        send.setOnClickListener(v -> {
+            String question = chatInput.getText().toString().trim();
+            if (!question.isEmpty()) {
+                chatInput.setText("");
+                appendChatMessage("user", question);
+                sendChatMessage(question);
+            }
+        });
+
+        if (chatHistory.isEmpty()) {
+            appendChatMessage("assistant", initialAnswer == null
+                ? "Привет! Напиши математический вопрос или попроси объяснить тему. Если ты только что решил пример по фото, продолжай задавать вопросы здесь."
+                : initialAnswer);
+        } else {
+            for (JSONObject item : chatHistory) {
+                appendChatMessage(item.optString("role"), item.optString("content"));
+            }
+        }
+        chatDialog.show();
+        chatDialog.getWindow().setLayout(-1, (int)(getResources().getDisplayMetrics().heightPixels * 0.82));
+        chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
+    }
+
+    private void appendChatMessage(String role, String message) {
+        if (chatMessages == null) return;
+        TextView bubble = text(message, 15, role.equals("user") ? INK : LIGHT, false);
+        bubble.setGravity(Gravity.LEFT);
+        bubble.setTypeface(Typeface.create(role.equals("assistant") ? "serif" : "sans-serif", Typeface.NORMAL));
+        bubble.setLineSpacing(dp(3), 1.0f);
+        bubble.setPadding(dp(13), dp(11), dp(13), dp(11));
+        bubble.setBackground(tile(role.equals("user") ? GOLD : DARK, 10));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+            role.equals("user") ? (int)(getResources().getDisplayMetrics().widthPixels * 0.78f) : -1,
+            -2
+        );
+        lp.gravity = role.equals("user") ? Gravity.RIGHT : Gravity.LEFT;
+        lp.setMargins(0, dp(4), 0, dp(7));
+        chatMessages.addView(bubble, lp);
+        if (chatScroll != null) chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
+    }
+
+    private void sendChatMessage(String question) {
+        JSONArray history = new JSONArray(chatHistory);
+        addHistory("user", question);
+        if (chatDialog != null && chatDialog.isShowing()) {
+            appendChatMessage("assistant", "Думаю...");
+        }
+
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                JSONObject payload = new JSONObject();
+                payload.put("history", history);
+                payload.put("question", question);
+
+                connection = (HttpURLConnection) new URL(SOLVER_URL).openConnection();
+                connection.setRequestMethod("POST");
+                connection.setConnectTimeout(20000);
+                connection.setReadTimeout(90000);
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                try (OutputStream output = connection.getOutputStream()) {
+                    output.write(payload.toString().getBytes("UTF-8"));
+                }
+
+                int status = connection.getResponseCode();
+                InputStream stream = status >= 200 && status < 300
+                    ? connection.getInputStream() : connection.getErrorStream();
+                String responseText;
+                try (InputStream input = stream; ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                    byte[] buffer = new byte[4096];
+                    int count;
+                    while (input != null && (count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                    responseText = output.toString("UTF-8");
+                }
+                JSONObject response = new JSONObject(responseText);
+                if (status < 200 || status >= 300) {
+                    throw new Exception(response.optString("error", "Не удалось получить ответ."));
+                }
+                String answer = response.optString("text", "").trim();
+                if (answer.isEmpty()) throw new Exception("ИИ вернул пустой ответ.");
+
+                mainHandler.post(() -> {
+                    addHistory("assistant", answer);
+                    if (chatMessages != null) {
+                        int count = chatMessages.getChildCount();
+                        if (count > 0) chatMessages.removeViewAt(count - 1);
+                    }
+                    appendChatMessage("assistant", answer);
+                });
+            } catch (Exception e) {
+                String error = e.getMessage() == null ? "Не удалось отправить сообщение." : e.getMessage();
+                mainHandler.post(() -> appendChatMessage("assistant", "Ошибка: " + error));
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }).start();
+    }
+
     private void solvePhoto(Uri photoUri) {
         final ProgressDialog progress = new ProgressDialog(this);
         progress.setMessage("ИИ читает пример и готовит решение...");
@@ -315,6 +479,7 @@ public class MainActivity extends Activity {
                 JSONObject payload = new JSONObject();
                 payload.put("mimeType", mime);
                 payload.put("imageBase64", Base64.encodeToString(imageBytes, Base64.NO_WRAP));
+                payload.put("question", "Реши математический пример или задачу на фото. Перепиши условие и объясни решение подробно по шагам.");
 
                 connection = (HttpURLConnection) new URL(SOLVER_URL).openConnection();
                 connection.setRequestMethod("POST");
@@ -348,17 +513,10 @@ public class MainActivity extends Activity {
 
                 mainHandler.post(() -> {
                     progress.dismiss();
-                    TextView result = text(answer, 16, LIGHT, false);
-                    result.setGravity(Gravity.LEFT);
-                    result.setPadding(dp(16), dp(12), dp(16), dp(12));
-                    result.setTextIsSelectable(true);
-                    ScrollView scroll = new ScrollView(this);
-                    scroll.addView(result);
-                    new AlertDialog.Builder(this)
-                        .setTitle("Решение по шагам")
-                        .setView(scroll)
-                        .setPositiveButton("Готово", null)
-                        .show();
+                    chatHistory.clear();
+                    addHistory("user", "Реши математический пример или задачу по отправленному фото.");
+                    addHistory("assistant", answer);
+                    openChat(answer);
                 });
             } catch (Exception e) {
                 String message = e.getMessage() == null ? "Не удалось обработать фото." : e.getMessage();
