@@ -4,6 +4,10 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.ProgressDialog;
 import android.content.Intent;
+import android.content.ClipData;
+import android.provider.MediaStore;
+import androidx.core.content.FileProvider;
+import java.io.File;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -29,6 +33,7 @@ public class MainActivity extends Activity {
     private boolean fresh = true, scientific = false;
     private LinearLayout keys;
     private Uri selectedPhoto;
+    private Uri cameraPhotoUri;
     private static final String SOLVER_URL = "https://popa-math-solver.bust1516.workers.dev";
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private static final int LIGHT = 0xffeee6d5;
@@ -212,25 +217,70 @@ public class MainActivity extends Activity {
     }
 
     private void choosePhoto() {
+        new AlertDialog.Builder(this)
+            .setTitle("Добавить пример")
+            .setItems(new String[]{"📷  Сфотографировать", "▧  Выбрать из галереи"}, (dialog, which) -> {
+                if (which == 0) takePhoto();
+                else chooseFromGallery();
+            })
+            .show();
+    }
+
+    private void chooseFromGallery() {
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
         intent.setType("image/*");
         startActivityForResult(Intent.createChooser(intent, "Выбери фото с примером"), 41);
     }
 
+    private void takePhoto() {
+        try {
+            File directory = new File(getCacheDir(), "camera");
+            if (!directory.exists() && !directory.mkdirs()) {
+                throw new Exception("Не удалось подготовить место для фотографии.");
+            }
+            File photoFile = new File(directory, "math-example-" + System.currentTimeMillis() + ".jpg");
+            cameraPhotoUri = FileProvider.getUriForFile(
+                this, getPackageName() + ".fileprovider", photoFile
+            );
+
+            Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            intent.putExtra(MediaStore.EXTRA_OUTPUT, cameraPhotoUri);
+            intent.setClipData(ClipData.newRawUri("camera-photo", cameraPhotoUri));
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            if (intent.resolveActivity(getPackageManager()) == null) {
+                throw new Exception("На устройстве не найдено приложение камеры.");
+            }
+            startActivityForResult(intent, 42);
+        } catch (Exception e) {
+            new AlertDialog.Builder(this)
+                .setTitle("Не удалось открыть камеру")
+                .setMessage(e.getMessage() == null ? "Попробуй выбрать фото из галереи." : e.getMessage())
+                .setPositiveButton("ОК", null)
+                .show();
+        }
+    }
+
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == 41 && resultCode == RESULT_OK && data != null && data.getData() != null) {
+        if (resultCode != RESULT_OK) return;
+
+        if (requestCode == 41 && data != null && data.getData() != null) {
             selectedPhoto = data.getData();
-            if (SOLVER_URL.contains("YOUR-WORKER")) {
-                new AlertDialog.Builder(this)
-                    .setTitle("Остался один шаг")
-                    .setMessage("Фото выбрано. Чтобы ИИ смог решить пример, сначала нужно развернуть сервер и вписать его адрес в приложение.")
-                    .setPositiveButton("Понятно", null)
-                    .show();
-                return;
-            }
-            solvePhoto(selectedPhoto);
+        } else if (requestCode == 42 && cameraPhotoUri != null) {
+            selectedPhoto = cameraPhotoUri;
+        } else {
+            return;
         }
+
+        if (SOLVER_URL.contains("YOUR-WORKER")) {
+            new AlertDialog.Builder(this)
+                .setTitle("Остался один шаг")
+                .setMessage("Фото готово. Чтобы ИИ смог решить пример, сначала нужно настроить сервер.")
+                .setPositiveButton("Понятно", null)
+                .show();
+            return;
+        }
+        solvePhoto(selectedPhoto);
     }
 
     private void solvePhoto(Uri photoUri) {
