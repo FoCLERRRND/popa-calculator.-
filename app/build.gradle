@@ -14,6 +14,7 @@ android {
 
 dependencies {
     implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.security:security-crypto:1.1.0-alpha06'
 
     // Filament real-time 3D engine and glTF/GLB model pipeline.
     implementation 'com.google.android.filament:filament-android:1.56.0'
