@@ -133,7 +133,7 @@ export default {
         if (!/^[a-z0-9_]{3,20}$/.test(username)) return json({ error: "Логин: 3–20 символов, только латинские буквы, цифры и _." }, 400, cors);
         if (password.length < 8 || password.length > 64) return json({ error: "Пароль должен содержать от 8 до 64 символов." }, 400, cors);
         const salt = crypto.getRandomValues(new Uint8Array(16));
-        const passwordIterations = 210000;
+        const passwordIterations = 100000;
         const hash = await passwordHash(password, salt, passwordIterations);
         const id = crypto.randomUUID();
         const createdAt = new Date().toISOString();
@@ -162,16 +162,19 @@ export default {
         }
         if (!username || password.length < 1 || password.length > 64) return json({ error: "Неверный логин или пароль." }, 401, cors);
         const user = await env.DB.prepare("SELECT id, first_name, username, password_hash, salt, password_iterations FROM users WHERE username = ?").bind(username).first();
-        const iterations = user ? Math.max(100000, Math.min(300000, Number(user.password_iterations) || 100000)) : 210000;
+        if (user && Number(user.password_iterations) > 100000) {
+          return json({ error: "Для этого аккаунта требуется обновление проверки пароля. Обратись в поддержку приложения." }, 409, cors);
+        }
+        const iterations = 100000;
         const saltForCheck = user ? fromB64url(user.salt) : new Uint8Array(16);
         const actual = await passwordHash(password, saltForCheck, iterations);
         const hashMatches = constantTimeEqual(b64url(actual), user ? user.password_hash : "invalid-dummy-hash");
         if (!user || !hashMatches) return json({ error: "Неверный логин или пароль." }, 401, cors);
-        if (iterations < 210000) {
+        if (iterations < 100000) {
           const upgradedSalt = crypto.getRandomValues(new Uint8Array(16));
-          const upgradedHash = await passwordHash(password, upgradedSalt, 210000);
+          const upgradedHash = await passwordHash(password, upgradedSalt, 100000);
           await env.DB.prepare("UPDATE users SET password_hash = ?, salt = ?, password_iterations = ? WHERE id = ?")
-            .bind(b64url(upgradedHash), b64url(upgradedSalt), 210000, user.id).run();
+            .bind(b64url(upgradedHash), b64url(upgradedSalt), 100000, user.id).run();
         }
         const token = await issueSession(env.DB, { id: user.id, name: user.first_name, username: user.username }, env.AUTH_SECRET);
         return json({ token, name: user.first_name, username: user.username }, 200, cors);
