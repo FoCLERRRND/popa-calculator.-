@@ -18,6 +18,15 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: Validate desktop renderer JavaScript
+        shell: pwsh
+        run: |
+          $html = Get-Content desktop/index.html -Raw
+          $match = [regex]::Match($html, '(?s)<script>(.*?)</script>')
+          if (-not $match.Success) { throw "Renderer script not found" }
+          $scriptPath = Join-Path $env:RUNNER_TEMP "popa-renderer.js"
+          Set-Content -Path $scriptPath -Value $match.Groups[1].Value
+          node --check $scriptPath
       - name: Install dependencies
         working-directory: desktop
         run: npm install
