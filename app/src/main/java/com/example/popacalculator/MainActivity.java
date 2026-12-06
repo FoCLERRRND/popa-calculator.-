@@ -127,6 +127,7 @@ public class MainActivity extends Activity {
         else if ("tools".equals(page)) buildToolsPage();
         else if ("history".equals(page)) buildHistoryPage();
         else if ("stats".equals(page)) buildStatsPage();
+        else if ("schedule".equals(page)) buildSchedulePage(-1);
         buildBottomNav();
     }
 
@@ -208,6 +209,11 @@ public class MainActivity extends Activity {
         addHomeGridCard(row3, "📐", "Инструменты", "Геометрия и проверка", () -> showPage("tools"));
         addHomeGridCard(row3, "◷", "История", "Твои вычисления", () -> showPage("history"));
         body.addView(row3);
+        LinearLayout row4 = new LinearLayout(this);
+        row4.setOrientation(LinearLayout.HORIZONTAL);
+        addHomeGridCard(row4, "▤", "Расписание", "Уроки, кабинеты и звонки", () -> showPage("schedule"));
+        addHomeGridCard(row4, "◷", "Статистика", "Твой прогресс", () -> showPage("stats"));
+        body.addView(row4);
 
         TextView footer = text("ТВОЯ МАТЕМАТИКА. ТВОИ ПРАВИЛА.", 10, 0xff8e9b90, true);
         footer.setPadding(0, dp(18), 0, dp(8));
@@ -388,6 +394,7 @@ public class MainActivity extends Activity {
         addHomeCard(body, "✓", "Проверка решения", "Найди ошибки и получи объяснение", () -> startMode("ПРОВЕРКА РЕШЕНИЯ: независимо проверь моё решение, найди ошибки, объясни исправления и покажи правильный ход."));
         addHomeCard(body, "📐", "Геометрия", "Дано, найти, формулы и доказательства", () -> startMode("ПОМОЩНИК ПО ГЕОМЕТРИИ: выписывай дано и найти, подбирай теоремы и формулы, объясняй каждый шаг."));
         addHomeCard(body, "🎓", "Репетитор", "Объясняй темы простыми шагами", () -> startMode("РЕЖИМ РЕПЕТИТОРА: объясняй простыми словами и небольшими шагами, приводи пример и проверяй понимание."));
+        addHomeCard(body, "▤", "Расписание уроков", "Уроки, кабинеты и расписание звонков", () -> showPage("schedule"));
         addHomeCard(body, "▥", "Статистика", "Твоя активность в приложении", () -> showPage("stats"));
     }
 
@@ -425,6 +432,123 @@ public class MainActivity extends Activity {
         body.addView(clear, clearLp);
     }
 
+
+    private void buildSchedulePage(int selectedDay) {
+        final String[] days = {"ПОНЕДЕЛЬНИК", "ВТОРНИК", "СРЕДА", "ЧЕТВЕРГ", "ПЯТНИЦА"};
+        final String[][] subjects = {
+            {"РОВ", "Технология", "Русский язык", "Химия", "Информатика", "Алгебра", "Алгебра"},
+            {"", "История", "Физика", "Английский язык", "Русский язык", "Русский язык", "Биология", "Геометрия"},
+            {"Авангард", "", "", "Химия", "Литература", "Алгебра", "География", "ВИС"},
+            {"РОВ", "Физкультура", "Физика", "Литература", "Биология", "Английский язык", "Геометрия"},
+            {"", "Физкультура", "Химия", "География", "История", "Алгебра", "Английский язык"}
+        };
+        final String[][] rooms = {
+            {"—", "45", "29", "23", "37", "28", "28"},
+            {"", "41", "32", "26", "29", "29", "36", "28"},
+            {"—", "", "", "37", "29", "28", "36", "28"},
+            {"—", "—", "32", "29", "46", "23, библиотека 26", "28"},
+            {"", "—", "42", "36", "41", "28", "библиотека"}
+        };
+        final String[] bell = {"8:00–8:40", "8:50–9:30", "9:50–10:30", "10:50–11:30",
+            "11:40–12:20", "12:30–13:10", "13:25–14:05", "14:20–15:05"};
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        int today = now.get(java.util.Calendar.DAY_OF_WEEK) - 2;
+        if (today < 0 || today > 4) today = 0;
+        final int day = selectedDay >= 0 ? selectedDay : today;
+
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(3), dp(5), dp(3), dp(14));
+        scroll.addView(body);
+        pageContent.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
+        addPageHeader("РАСПИСАНИЕ", "Уроки, кабинеты и звонки");
+
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < days.length; i++) {
+            final int index = i;
+            TextView tab = text(new String[]{"ПН","ВТ","СР","ЧТ","ПТ"}[i], 12,
+                i == day ? INK : LIGHT, true);
+            tab.setBackground(tile(i == day ? GOLD : DARK, 10));
+            LinearLayout.LayoutParams tabLp = new LinearLayout.LayoutParams(0, dp(42), 1);
+            tabLp.setMargins(dp(2), 0, dp(2), dp(10));
+            tabs.addView(tab, tabLp);
+            tab.setOnClickListener(v -> buildSchedulePage(index));
+        }
+        body.addView(tabs);
+
+        TextView dayTitle = text(days[day], 17, GOLD, true);
+        dayTitle.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        dayTitle.setPadding(dp(4), dp(2), 0, dp(8));
+        body.addView(dayTitle);
+
+        int minuteNow = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE);
+        int nextLesson = -1;
+        if (day == today) {
+            for (int i = 0; i < bell.length; i++) {
+                String[] parts = bell[i].split("[–-]");
+                String[] hm = parts[0].split(":");
+                int start = Integer.parseInt(hm[0]) * 60 + Integer.parseInt(hm[1]);
+                if (minuteNow < start) { nextLesson = i + 1; break; }
+            }
+        }
+        if (day == today && nextLesson > 0) {
+            TextView next = text("СЛЕДУЮЩИЙ УРОК: №" + nextLesson + " · " + bell[nextLesson - 1], 12, INK, true);
+            next.setBackground(tile(GOLD, 10));
+            next.setPadding(dp(10), dp(10), dp(10), dp(10));
+            LinearLayout.LayoutParams nextLp = new LinearLayout.LayoutParams(-1, -2);
+            nextLp.setMargins(0, 0, 0, dp(9));
+            body.addView(next, nextLp);
+        } else if (day == today) {
+            TextView finished = text("Уроки на сегодня закончились", 12, 0xffb7c1b9, false);
+            finished.setGravity(Gravity.LEFT);
+            body.addView(finished);
+        }
+
+        for (int i = 0; i < subjects[day].length; i++) {
+            String subject = subjects[day][i];
+            if (subject == null || subject.trim().isEmpty()) continue;
+            int lessonNumber = i + 1;
+            String room = i < rooms[day].length ? rooms[day][i] : "";
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.HORIZONTAL);
+            card.setGravity(Gravity.CENTER_VERTICAL);
+            card.setPadding(dp(11), dp(9), dp(10), dp(9));
+            card.setBackground(tile(0xff26392f, 12));
+            TextView number = text(String.valueOf(lessonNumber), 19, GOLD, true);
+            card.addView(number, new LinearLayout.LayoutParams(dp(35), dp(42)));
+            LinearLayout info = new LinearLayout(this);
+            info.setOrientation(LinearLayout.VERTICAL);
+            info.setPadding(dp(8), 0, 0, 0);
+            TextView name = text(subject, 14, LIGHT, true);
+            name.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+            TextView detail = text(bell[lessonNumber - 1] + (room.isEmpty() ? "" : "   ·   " +
+                (room.equals("—") ? "кабинет не указан" : (room.startsWith("библиотека") || room.equals("библиотека") ? room : "каб. " + room))), 11, 0xffb7c1b9, false);
+            detail.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+            info.addView(name);
+            info.addView(detail);
+            card.addView(info, new LinearLayout.LayoutParams(0, -2, 1));
+            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
+            cardLp.setMargins(0, 0, 0, dp(7));
+            body.addView(card, cardLp);
+        }
+
+        TextView bellsTitle = text("РАСПИСАНИЕ ЗВОНКОВ", 16, GOLD, true);
+        bellsTitle.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        bellsTitle.setPadding(dp(4), dp(13), 0, dp(8));
+        body.addView(bellsTitle);
+        for (int i = 0; i < bell.length; i++) {
+            TextView row = text("Урок " + (i + 1) + "     " + bell[i], 12, LIGHT, false);
+            row.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(12), dp(8), dp(12), dp(8));
+            row.setBackground(tile(DARK, 8));
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, dp(36));
+            rowLp.setMargins(0, 0, 0, dp(4));
+            body.addView(row, rowLp);
+        }
+    }
+
     private void buildStatsPage() {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -442,7 +566,7 @@ public class MainActivity extends Activity {
         addNavItem("＋", "Кальк.", "calculator");
         addNavItem("♟", "ИИ-чат", "chat");
         addNavItem("⌁", "Графики", "graphs");
-        addNavItem("▦", "Ещё", "tools");
+        addNavItem("▤", "Расписание", "schedule");
     }
 
     private void addNavItem(String glyph, String label, String page) {
@@ -457,6 +581,7 @@ public class MainActivity extends Activity {
         item.setOnClickListener(v -> {
             if (page.equals("chat")) openChat(null);
             else if (page.equals("tools")) showPage("tools");
+            else if (page.equals("schedule")) showPage("schedule");
             else showPage(page);
         });
         bottomNav.addView(item, new LinearLayout.LayoutParams(0, -1, 1));
