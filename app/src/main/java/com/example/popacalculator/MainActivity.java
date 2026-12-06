@@ -2105,94 +2105,68 @@ public class MainActivity extends Activity {
             }
         }).start();
     }
-    // Живой WebGL-inspired фон: движущиеся засветки, сетка, частицы и орбитальные дуги.
+    // Лёгкий статичный атмосферный фон: без фонового таймера и постоянных перерисовок.
     private static class MeshyAtmosphereDrawable extends Drawable {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final float density;
-        private final long startedAt = SystemClock.uptimeMillis();
-        private final Runnable frame = new Runnable() {
-            @Override public void run() {
-                invalidateSelf();
-                if (isVisible()) scheduleSelf(this, SystemClock.uptimeMillis() + 40);
-            }
-        };
+        private int cachedWidth = -1, cachedHeight = -1;
+        private RadialGradient blueGlow, purpleGlow;
 
         MeshyAtmosphereDrawable(float density) { this.density = density; }
 
+        private void prepareGradients(int width, int height) {
+            if (width == cachedWidth && height == cachedHeight) return;
+            cachedWidth = width;
+            cachedHeight = height;
+            float max = Math.max(width, height);
+            blueGlow = new RadialGradient(width * 0.78f, height * 0.18f, max * 0.76f,
+                new int[]{0x663b69ff, 0x263044a0, 0x00080b12},
+                new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP);
+            purpleGlow = new RadialGradient(width * 0.12f, height * 0.76f, max * 0.66f,
+                new int[]{0x503f35c9, 0x20312b70, 0x00080b12},
+                new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP);
+        }
+
         @Override public void draw(Canvas canvas) {
             android.graphics.Rect b = getBounds();
-            float w = b.width(), h = b.height();
-            float t = (SystemClock.uptimeMillis() - startedAt) / 1000f;
+            int w = b.width(), h = b.height();
+            if (w <= 0 || h <= 0) return;
+            prepareGradients(w, h);
             canvas.drawColor(0xff080b12);
 
-            float glowX = w * (0.78f + 0.09f * (float)Math.sin(t * 0.22f));
-            float glowY = h * (0.18f + 0.08f * (float)Math.cos(t * 0.19f));
-            paint.setShader(new RadialGradient(glowX, glowY, Math.max(w, h) * 0.76f,
-                new int[]{0x663b69ff, 0x263044a0, 0x00080b12},
-                new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
+            paint.setStyle(Paint.Style.FILL);
+            paint.setShader(blueGlow);
             canvas.drawRect(b, paint);
-
-            float purpleX = w * (0.12f + 0.08f * (float)Math.cos(t * 0.17f));
-            float purpleY = h * (0.76f + 0.06f * (float)Math.sin(t * 0.21f));
-            paint.setShader(new RadialGradient(purpleX, purpleY, Math.max(w, h) * 0.66f,
-                new int[]{0x503f35c9, 0x20312b70, 0x00080b12},
-                new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+            paint.setShader(purpleGlow);
             canvas.drawRect(b, paint);
             paint.setShader(null);
 
-            float step = density * 42f;
-            float drift = (t * density * 5f) % step;
+            float step = density * 48f;
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(Math.max(1f, density * 0.45f));
-            paint.setColor(0x169ebcff);
-            for (float x = b.left - drift; x <= b.right; x += step) canvas.drawLine(x, b.top, x, b.bottom, paint);
-            for (float y = b.top - drift; y <= b.bottom; y += step) canvas.drawLine(b.left, y, b.right, y, paint);
+            paint.setStrokeWidth(Math.max(1f, density * 0.4f));
+            paint.setColor(0x129ebcff);
+            for (float x = b.left; x <= b.right; x += step) canvas.drawLine(x, b.top, x, b.bottom, paint);
+            for (float y = b.top; y <= b.bottom; y += step) canvas.drawLine(b.left, y, b.right, y, paint);
 
-            // Тонкие орбиты, как в 3D-сцене.
+            paint.setStyle(Paint.Style.FILL);
+            for (int i = 0; i < 22; i++) {
+                float x = ((i * 47) % 97) / 97f * w;
+                float y = ((i * 67) % 89) / 89f * h;
+                paint.setColor(i % 3 == 0 ? 0x6683baff : 0x5570aaff);
+                canvas.drawCircle(x, y, density * (0.8f + (i % 3) * 0.45f), paint);
+            }
+            paint.setColor(0x1b5e9cff);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(density);
             canvas.save();
-            canvas.rotate(-18f + 3f * (float)Math.sin(t * 0.16f), w * 0.72f, h * 0.34f);
-            paint.setColor(0x285e9cff);
-            paint.setStrokeWidth(density * 1.1f);
+            canvas.rotate(-18f, w * 0.72f, h * 0.34f);
             canvas.drawOval(w * 0.47f, h * 0.13f, w * 0.99f, h * 0.53f, paint);
-            canvas.rotate(58f, w * 0.72f, h * 0.34f);
-            paint.setColor(0x1d9a83ff);
-            canvas.drawOval(w * 0.50f, h * 0.16f, w * 0.95f, h * 0.50f, paint);
             canvas.restore();
             paint.setStyle(Paint.Style.FILL);
-
-            // Медленно дрейфующие световые частицы.
-            for (int i = 0; i < 30; i++) {
-                float baseX = ((i * 47) % 97) / 97f * w;
-                float baseY = ((i * 67) % 89) / 89f * h;
-                float x = (baseX + (float)Math.sin(t * (0.18f + i * 0.006f) + i) * density * 13f + w) % w;
-                float y = (baseY + (float)Math.cos(t * (0.15f + i * 0.004f) + i * 0.7f) * density * 17f + h) % h;
-                float pulse = 0.55f + 0.45f * (float)Math.sin(t * 1.4f + i);
-                paint.setColor(i % 3 == 0 ? 0x9b83baff : 0x7d70aaff);
-                canvas.drawCircle(x, y, density * (0.8f + pulse * 1.25f), paint);
-                if (i % 5 == 0) {
-                    paint.setColor(0x236caaff);
-                    canvas.drawCircle(x, y, density * 5.5f, paint);
-                }
-            }
-
-            // Мягкий световой блик, проходящий по сцене.
-            float sweep = (float)((t * 0.045f) % 1.35f) - 0.15f;
-            paint.setColor(0x0b9cc8ff);
-            canvas.drawRect(w * sweep, 0, w * (sweep + 0.08f), h, paint);
-
-            if (isVisible()) scheduleSelf(frame, SystemClock.uptimeMillis() + 40);
-        }
-
-        @Override public boolean setVisible(boolean visible, boolean restart) {
-            boolean changed = super.setVisible(visible, restart);
-            if (visible) scheduleSelf(frame, SystemClock.uptimeMillis() + 40);
-            else unscheduleSelf(frame);
-            return changed;
         }
 
         @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
         @Override public void setColorFilter(android.graphics.ColorFilter colorFilter) { paint.setColorFilter(colorFilter); }
         @Override public int getOpacity() { return PixelFormat.OPAQUE; }
     }
-
 }
