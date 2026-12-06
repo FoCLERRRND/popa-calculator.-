@@ -1,6 +1,7 @@
 <resources>
     <style name="PopaTheme" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
+        <item name="android:editTextStyle">@style/PopaEditText</item>
         <item name="android:colorAccent">#83AFFF</item>
         <item name="android:colorControlActivated">#83AFFF</item>
         <item name="android:colorControlHighlight">#3383AFFF</item>
@@ -26,5 +27,16 @@
         <item name="android:windowBackground">@drawable/popa_dialog_background</item>
         <item name="android:windowMinWidthMajor">88%</item>
         <item name="android:windowMinWidthMinor">88%</item>
+    </style>
+
+    <style name="PopaEditText" parent="@android:style/Widget.Material.EditText">
+        <item name="android:background">@drawable/popa_input_background</item>
+        <item name="android:textColor">#F3F6FC</item>
+        <item name="android:textColorHint">#8E9DB2</item>
+        <item name="android:paddingLeft">14dp</item>
+        <item name="android:paddingRight">14dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:fontFamily">sans</item>
     </style>
 </resources>
