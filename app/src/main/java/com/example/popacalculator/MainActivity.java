@@ -137,6 +137,9 @@ public class MainActivity extends Activity {
         else if ("stats".equals(page)) buildStatsPage();
         else if ("schedule".equals(page)) buildSchedulePage(-1);
         else if ("account".equals(page)) buildAccountPage();
+        else if ("reference".equals(page)) buildReferencePage();
+        else if ("planner".equals(page)) buildPlannerPage();
+        else if ("chess".equals(page)) buildChessPage();
         buildBottomNav();
     }
 
@@ -227,6 +230,10 @@ public class MainActivity extends Activity {
         addHomeGridCard(row4, "▤", "Расписание", "Уроки, кабинеты и звонки", () -> showPage("schedule"));
         addHomeGridCard(row4, "◷", "Статистика", "Твой прогресс", () -> showPage("stats"));
         body.addView(row4);
+        LinearLayout row5=new LinearLayout(this);row5.setOrientation(LinearLayout.HORIZONTAL);
+        addHomeGridCard(row5,"📚","Формулы","Поиск и примеры",()->showPage("reference"));
+        addHomeGridCard(row5,"✓","Планер","Задания, оценки, заметки",()->showPage("planner"));body.addView(row5);
+        LinearLayout row6=new LinearLayout(this);row6.setOrientation(LinearLayout.HORIZONTAL);addHomeGridCard(row6,"♞","Шахматы","Тактика и задачка дня",()->showPage("chess"));body.addView(row6);
 
         TextView footer = text("ТВОЯ МАТЕМАТИКА. ТВОИ ПРАВИЛА.", 10, 0xff8e9b90, true);
         footer.setPadding(0, dp(18), 0, dp(8));
@@ -650,6 +657,9 @@ public class MainActivity extends Activity {
         addHomeCard(body, "🎓", "Репетитор", "Объясняй темы простыми шагами", () -> startMode("РЕЖИМ РЕПЕТИТОРА: объясняй простыми словами и небольшими шагами, приводи пример и проверяй понимание."));
         addHomeCard(body, "▤", "Расписание уроков", "Уроки, кабинеты и расписание звонков", () -> showPage("schedule"));
         addHomeCard(body, "▥", "Статистика", "Твоя активность в приложении", () -> showPage("stats"));
+        addHomeCard(body, "📚", "Справочник формул", "Поиск по школьным темам", () -> showPage("reference"));
+        addHomeCard(body, "✓", "Учебный планер", "Задания, оценки и напоминания", () -> showPage("planner"));
+        addHomeCard(body, "♞", "Шахматный клуб", "Задачи и тактика", () -> showPage("chess"));
     }
 
     private void buildHistoryPage() {
@@ -885,6 +895,34 @@ public class MainActivity extends Activity {
         addHomeCard(body, "＝", "Вычисления", String.valueOf(calculationHistory.size()) + " сохранено", () -> showPage("history"));
         addHomeCard(body, "♟", "Сообщения ИИ", String.valueOf(chatHistory.size()) + " сообщений в истории", () -> openChat(null));
         addHomeCard(body, "ƒx", "Научный режим", scientific ? "Включён" : "Выключен", () -> { scientific = !scientific; showPage("stats"); });
+    }
+
+
+    private void buildReferencePage() {
+        LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(4),dp(5),dp(4),dp(8));pageContent.addView(root,new LinearLayout.LayoutParams(-1,-1));
+        addPageHeader("СПРАВОЧНИК ФОРМУЛ","Алгебра · геометрия · тригонометрия");
+        EditText search=new EditText(this);search.setSingleLine(true);search.setHint("Найти формулу или тему");search.setTextColor(LIGHT);search.setHintTextColor(0xffb7aa91);search.setBackground(tile(DARK,10));root.addView(search,new LinearLayout.LayoutParams(-1,dp(48)));
+        ScrollView sc=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(1);sc.addView(list);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
+        String[][] rows={{"Алгебра","Квадрат суммы","(a+b)² = a²+2ab+b²","Разность квадратов","a²−b² = (a−b)(a+b)","Дискриминант","D = b²−4ac"},{"Геометрия","Площадь треугольника","S = ah/2","Теорема Пифагора","a²+b²=c²","Площадь круга","S = πr²","Длина окружности","C = 2πr"},{"Тригонометрия","Основное тождество","sin²x+cos²x=1","Тангенс","tg x = sin x / cos x"},{"Производные","Степенная функция","(xⁿ)'=nxⁿ⁻¹","Синус","(sin x)'=cos x","Косинус","(cos x)'=−sin x"}};
+        Runnable draw=()->{list.removeAllViews();String q=search.getText().toString().toLowerCase(Locale.ROOT);for(String[] group:rows){boolean header=false;for(int n=1;n+1<group.length;n+=2){String title=group[n],formula=group[n+1];if(!q.isEmpty()&&!group[0].toLowerCase(Locale.ROOT).contains(q)&&!title.toLowerCase(Locale.ROOT).contains(q)&&!formula.toLowerCase(Locale.ROOT).contains(q))continue;if(!header){TextView h=text(group[0].toUpperCase(Locale.ROOT),12,GOLD,true);h.setGravity(Gravity.LEFT);h.setPadding(0,dp(12),0,dp(5));list.addView(h);header=true;}LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(12),dp(9),dp(12),dp(9));card.setBackground(tile(0xff26392f,10));TextView t=text(title,14,LIGHT,true);t.setGravity(Gravity.LEFT);TextView f=text(formula,17,GOLD,true);f.setGravity(Gravity.LEFT);card.addView(t);card.addView(f);card.setOnClickListener(v->startMode("Объясни формулу "+title+": "+formula+". Покажи пример применения и решение по шагам."));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(2),0,dp(5));list.addView(card,lp);}}};
+        search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence a,int st,int c,int af){}public void onTextChanged(CharSequence a,int st,int before,int count){draw.run();}public void afterTextChanged(android.text.Editable e){}});draw.run();
+    }
+    private void buildPlannerPage(){
+        LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(4),dp(5),dp(4),dp(8));pageContent.addView(root,new LinearLayout.LayoutParams(-1,-1));addPageHeader("УЧЕБНЫЙ ПЛАНЕР","Домашние задания · оценки · заметки · напоминания");
+        LinearLayout actions=new LinearLayout(this);actions.setOrientation(0);root.addView(actions);
+        addPlannerButton(actions,"＋ Задание","tasks");addPlannerButton(actions,"★ Оценка","grades");addPlannerButton(actions,"✎ Заметка","notes");
+        TextView hint=text("Указывай срок или дату прямо в записи — они сохраняются на этом устройстве.",11,0xffc7bda9,false);hint.setGravity(Gravity.LEFT);hint.setPadding(0,dp(8),0,dp(8));root.addView(hint);
+        ScrollView sc=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(1);sc.addView(list);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
+        String[] keys={"tasks","grades","notes"};String[] titles={"ДОМАШНИЕ ЗАДАНИЯ И СРОКИ","ОЦЕНКИ","ЗАМЕТКИ И НАПОМИНАНИЯ"};
+        for(int k=0;k<keys.length;k++){TextView h=text(titles[k],12,GOLD,true);h.setGravity(Gravity.LEFT);h.setPadding(0,dp(12),0,dp(5));list.addView(h);JSONArray a;try{a=new JSONArray(prefs.getString("planner_"+keys[k],"[]"));}catch(Exception e){a=new JSONArray();}if(a.length()==0){TextView empty=text("Пока нет записей.",12,0xffaeb9af,false);empty.setGravity(Gravity.LEFT);list.addView(empty);}for(int i=0;i<a.length();i++){TextView item=text("•  "+a.optString(i),13,LIGHT,false);item.setGravity(Gravity.LEFT);item.setPadding(dp(12),dp(10),dp(12),dp(10));item.setBackground(tile(0xff26392f,10));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,0,0,dp(5));list.addView(item,lp);}}
+    }
+    private void addPlannerButton(LinearLayout row,String label,String key){TextView b=text(label,11,INK,true);b.setBackground(tile(GOLD,9));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(44),1);lp.setMargins(dp(2),0,dp(2),0);row.addView(b,lp);b.setOnClickListener(v->{LinearLayout fields=new LinearLayout(this);fields.setOrientation(1);fields.setPadding(dp(12),dp(4),dp(12),0);EditText title=new EditText(this);title.setHint(key.equals("tasks")?"Предмет и задание":key.equals("grades")?"Предмет и оценка":"Заметка или напоминание");title.setTextColor(LIGHT);fields.addView(title);EditText date=new EditText(this);date.setHint("Срок / дата / время (необязательно)");date.setTextColor(LIGHT);fields.addView(date);new AlertDialog.Builder(this).setTitle(label).setView(fields).setPositiveButton("Сохранить",(d,w)->{String value=title.getText().toString().trim();if(value.isEmpty())return;String when=date.getText().toString().trim();try{JSONArray a=new JSONArray(prefs.getString("planner_"+key,"[]"));a.put(when.isEmpty()?value:value+" · "+when);prefs.edit().putString("planner_"+key,a.toString()).apply();showPage("planner");}catch(Exception ignored){}}).setNegativeButton("Отмена",null).show();});}
+    private void buildChessPage(){
+        LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(4),dp(5),dp(4),dp(8));pageContent.addView(root,new LinearLayout.LayoutParams(-1,-1));addPageHeader("ШАХМАТНЫЙ КЛУБ","Тактика · задачи дня");
+        TextView board=text("♜  ♞  ♝  ♛  ♚  ♝  ♞  ♜\n♟  ♟  ♟  ♟  ♟  ♟  ♟  ♟\n\n♙       ♘       ♙\n\n♙  ♙  ♙  ♙  ♙  ♙  ♙  ♙",25,GOLD,true);board.setBackground(tile(0xff26392f,14));board.setPadding(dp(10),dp(18),dp(10),dp(18));root.addView(board,new LinearLayout.LayoutParams(-1,dp(190)));
+        String[] puzzles={"Мат в один ход: белые — король g1, ферзь h5; чёрные — король g8, пешки f7, g7, h7. Найди ход ферзём.","Тактика: белая ладья e1, белый король g1; чёрные — король g8 и ладья e8. Найди тактическую возможность.","Найди шах с угрозой мата: белый ферзь d5, белый король g1; чёрные — король g8 и пешка g7."};int n=java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR)%puzzles.length;TextView tag=text("ЗАДАЧА ДНЯ №"+(n+1),13,GOLD,true);tag.setPadding(0,dp(12),0,dp(5));root.addView(tag);TextView task=text(puzzles[n],14,LIGHT,false);task.setGravity(Gravity.LEFT);task.setPadding(dp(12),dp(12),dp(12),dp(12));task.setBackground(tile(DARK,10));root.addView(task);
+        TextView hint=text("ПОЛУЧИТЬ ПОДСКАЗКУ",12,INK,true);hint.setBackground(tile(GOLD,10));hint.setOnClickListener(v->startMode("Дай подсказку к шахматной задаче, не раскрывай ответ сразу: "+puzzles[n]));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(46));lp.setMargins(0,dp(10),0,dp(5));root.addView(hint,lp);
+        TextView explain=text("РАЗОБРАТЬ РЕШЕНИЕ",12,LIGHT,true);explain.setBackground(tile(0xff304638,10));explain.setOnClickListener(v->startMode("Разбери задачу и объясни правильный ход: "+puzzles[n]));root.addView(explain,new LinearLayout.LayoutParams(-1,dp(46)));
     }
 
     private void buildBottomNav() {
