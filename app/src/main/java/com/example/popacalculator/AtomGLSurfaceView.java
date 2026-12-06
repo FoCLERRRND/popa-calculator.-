@@ -189,7 +189,6 @@ public final class AtomGLSurfaceView extends GLSurfaceView {
             Matrix.multiplyMV(point,0,model,0,local,0);
             int c=index==0?0xffa8dcff:(index==1?0xffc4b5ff:0xff8df4ed);
             drawSphere(0.115f,point[0],point[1],point[2],c);
-            drawSphere(0.19f,point[0],point[1],point[2],(c&0x00ffffff)|0x28);
         }
 
         private void drawSphere(float radius,float x,float y,float z,int color) {
