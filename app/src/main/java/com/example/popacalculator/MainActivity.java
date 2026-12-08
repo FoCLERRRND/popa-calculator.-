@@ -597,11 +597,21 @@ public class MainActivity extends Activity {
             TextView name=text(title,15,LIGHT,true);name.setGravity(Gravity.LEFT);name.setPadding(0,dp(3),0,dp(3));
             TextView desc=text(description,11,0xffaebdd0,false);desc.setGravity(Gravity.LEFT);
             card.addView(index);card.addView(name);card.addView(desc);
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,0,0,dp(7));list.addView(card,lp);
-            card.setOnClickListener(v->{
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,0,0,dp(7));list.addView(card,lp);            card.setOnClickListener(v->{
                 String detail=title+"\n\n"+description+"\n\n"+explain;
+                String videoQuery = subject + " 8 класс " + title + " подробное объяснение с примерами";
+                String videoUrl = "https://www.youtube.com/results?search_query="
+                    + android.net.Uri.encode(videoQuery);
                 new AlertDialog.Builder(this,R.style.PopaDialogTheme).setTitle(title).setMessage(detail)
                     .setPositiveButton("Изучить с ИИ",(d,w)->startMode("Я изучаю тему 8 класса: "+subject+" — "+title+". Объясни простыми словами, дай формулы и 2 разобранных примера, затем предложи 3 задания для самостоятельной практики."))
+                    .setNeutralButton("▶  Видеоурок на YouTube",(d,w)->{
+                        try {
+                            Intent videoIntent = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(videoUrl));
+                            startActivity(videoIntent);
+                        } catch (Exception openError) {
+                            showPopaToast("Не удалось открыть YouTube");
+                        }
+                    })
                     .setNegativeButton("Закрыть",null).show();
             });
         }
@@ -1197,8 +1207,7 @@ public class MainActivity extends Activity {
     }
 
     private JSONArray getSchoolDay(int day) {
-        ensureSchoolDefaults();
-        try{return new JSONArray(prefs.getString(schoolDayKey(day),"[]"));}catch(Exception e){return new JSONArray();}
+        ensureSchoolDefaults();        try{return new JSONArray(prefs.getString(schoolDayKey(day),"[]"));}catch(Exception e){return new JSONArray();}
     }
     private JSONArray getSchoolBells() {
         ensureSchoolDefaults();
@@ -1797,8 +1806,7 @@ public class MainActivity extends Activity {
         GraphView(Activity a,String f){super(a);formula=f;setBackgroundColor(0xff0d1420);setMinimumHeight(dp(220));}
         void setFormula(String f){formula=f;}
         @Override protected void onDraw(Canvas c){
-            super.onDraw(c);float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;float cx=w/2,cy=h/2,scale=Math.min(w,h)/12f*zoom;
-            paint.setColor(0xff26344d);paint.setStrokeWidth(1);
+            super.onDraw(c);float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;float cx=w/2,cy=h/2,scale=Math.min(w,h)/12f*zoom;            paint.setColor(0xff26344d);paint.setStrokeWidth(1);
             for(int i=-20;i<=20;i++){float x=cx+i*scale,y=cy+i*scale;if(x>=0&&x<=w)c.drawLine(x,0,x,h,paint);if(y>=0&&y<=h)c.drawLine(0,y,w,y,paint);}
             paint.setColor(0xff2a3b58);paint.setStrokeWidth(2);c.drawLine(0,cy,w,cy,paint);c.drawLine(cx,0,cx,h,paint);
             paint.setTextSize(dp(10));for(int i=-5;i<=5;i++){if(i==0)continue;float x=cx+i*scale,y=cy+i*scale;if(x>=0&&x<w)c.drawText(String.valueOf(i),x+2,cy+dp(13),paint);if(y>=0&&y<h)c.drawText(String.valueOf(-i),cx+dp(4),y-2,paint);}
