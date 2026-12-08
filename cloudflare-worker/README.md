@@ -53,10 +53,32 @@ Commit the change to the `main` branch. GitHub Actions will build a new APK.
 - The free plan is limited and not unlimited. Check the current limits before use.
 
 
-## 4. Optional: use OpenAI for text chat only
+## 4. Free Cloudflare AI for text chat
 
 The Android text chat calls the Worker's `/chat` route. Photo solving continues to use the existing root route `/` and the existing `GROQ_API_KEY` secret.
 
-An adult account owner must review OpenAI's current terms and manage the API account, key, and any billing. ChatGPT subscriptions do not include API usage. Do not put the API key in the Android app or GitHub source.
+The `/chat` route uses Cloudflare Workers AI model `@cf/zai-org/glm-4.7-flash`. It does not need an OpenAI API key. Workers AI includes a free daily allocation of 10,000 Neurons; usage is limited and can stop after the free allocation is exhausted. Check current pricing and limits before relying on it:
+https://developers.cloudflare.com/workers-ai/platform/pricing/
 
-In Cloudflare Worker **Settings → Variables and Secrets**, add a Secret named `OPENAI_API_KEY`, then deploy the Worker. Keep the existing `GROQ_API_KEY` secret unchanged. The chat route uses OpenAI's Responses API; the image-solving route remains on Groq.
+### Add the AI binding
+
+An adult account owner should configure the Cloudflare account and Worker:
+
+1. Open Cloudflare Dashboard → **Workers & Pages** → select the `popa-math-solver` Worker.
+2. Open **Settings** → **Bindings**.
+3. Choose **Add** → **Workers AI**.
+4. Set the variable/binding name to exactly `AI`.
+5. Save the binding and deploy the Worker again.
+
+The binding makes the Cloudflare model available in code as `env.AI`. No AI provider key is placed in the Android app or committed to GitHub.
+
+Official setup: https://developers.cloudflare.com/workers-ai/configuration/bindings/
+
+### Keep photo solving separate
+
+- `/chat` uses Cloudflare Workers AI for text-only conversations.
+- `/` continues to use Groq for image/photo solving.
+- Keep the existing `GROQ_API_KEY` secret unchanged.
+- Do not add an `OPENAI_API_KEY`; this version of the text chat does not use it.
+
+Cloudflare account setup and service terms must be handled by an adult account owner.
