@@ -2098,7 +2098,7 @@ public class MainActivity extends Activity {
                 payload.put("history", history);
                 payload.put("question", question);
 
-                connection = (HttpURLConnection) new URL(SOLVER_URL).openConnection();
+                connection = (HttpURLConnection) new URL(SOLVER_URL + "/chat").openConnection();
                 connection.setRequestMethod("POST");
                 connection.setConnectTimeout(20000);
                 connection.setReadTimeout(90000);
