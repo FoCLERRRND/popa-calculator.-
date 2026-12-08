@@ -212,7 +212,9 @@ export default {
             !(await consumeLimit(env.DB, "ai-day:" + session.sub, 120, 86400))) {
           return json({ error: "Достигнут временный лимит запросов к ИИ. Попробуй позже." }, 429, cors);
         }
-        if (!env.OPENAI_API_KEY) return json({ error: "Чат ChatGPT пока не настроен на сервере. Нужен OPENAI_API_KEY." }, 503, cors);
+        if (!env.AI || typeof env.AI.run !== "function") {
+          return json({ error: "Бесплатный ИИ-чат пока не подключён. Добавь Workers AI binding с именем AI в настройках Cloudflare Worker." }, 503, cors);
+        }
 
         const history = Array.isArray(body.history) ? body.history
           .filter(item => item && (item.role === "user" || item.role === "assistant") && typeof item.content === "string")
@@ -222,42 +224,29 @@ export default {
         if (question) history.push({ role: "user", content: question });
         if (!history.length) return json({ error: "Напиши сообщение для ИИ." }, 400, cors);
 
-        const openAiResponse = await fetch("https://api.openai.com/v1/responses", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${env.OPENAI_API_KEY}`
-          },
-          body: JSON.stringify({
-            model: "gpt-6.2-sol",
-            instructions: "Ты — ChatGPT, помощник внутри учебного приложения ПОПА. Отвечай на русском языке, дружелюбно и понятно. Помогай с математикой и школьными темами, объясняй сложное простыми словами, показывай ход решения и проверяй вычисления. Если вопрос не связан с математикой, отвечай по существу. Не выдумывай факты и честно говори, если не уверен.",
-            input: history
-          })
-        });
+        try {
+          const aiResult = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
+            messages: [
+              {
+                role: "system",
+                content: "Ты — ИИ-помощник внутри учебного приложения ПОПА. Отвечай на русском языке, дружелюбно и понятно. Помогай с математикой и школьными темами, объясняй сложное простыми словами, показывай ход решения и проверяй вычисления. Если вопрос не связан с математикой, отвечай по существу. Не выдумывай факты и честно говори, если не уверен."
+              },
+              ...history
+            ],
+            temperature: 0.5,
+            max_completion_tokens: 1200
+          });
 
-        const providerRaw = await openAiResponse.text();
-        let openAiData = {};
-        try { openAiData = JSON.parse(providerRaw); } catch (_) { openAiData = {}; }
-        if (!openAiResponse.ok) {
-          const providerError = openAiData?.error?.message || "OpenAI не прислал описание ошибки.";
-          const safeProviderError = String(providerError).replace(/[\\r\\n]+/g, " ").slice(0, 400);
-          return json({
-            error: "Ошибка OpenAI (HTTP " + openAiResponse.status + "): " + safeProviderError,
-            providerStatus: openAiResponse.status
-          }, 502, cors);
-        }
-
-        let answer = typeof openAiData.output_text === "string" ? openAiData.output_text : "";
-        if (!answer) {
-          const chunks = [];
-          for (const item of (openAiData.output || [])) {
-            if (item.type !== "message" || !Array.isArray(item.content)) continue;
-            for (const part of item.content) if (part.type === "output_text" && typeof part.text === "string") chunks.push(part.text);
+          const answer = aiResult?.choices?.[0]?.message?.content ??
+            aiResult?.response ??
+            "";
+          if (typeof answer !== "string" || !answer.trim()) {
+            return json({ error: "ИИ не вернул текстовый ответ. Попробуй ещё раз." }, 502, cors);
           }
-          answer = chunks.join("\\n");
+          return json({ text: answer.trim() }, 200, cors);
+        } catch (error) {
+          return json({ error: "Не удалось получить ответ от бесплатного ИИ. Попробуй немного позже." }, 502, cors);
         }
-        if (!answer.trim()) return json({ error: "ChatGPT не вернул текстовый ответ. Попробуй ещё раз." }, 502, cors);
-        return json({ text: answer.trim() }, 200, cors);
       }
 
       if (path !== "/") return json({ error: "Неизвестный адрес запроса." }, 404, cors);
