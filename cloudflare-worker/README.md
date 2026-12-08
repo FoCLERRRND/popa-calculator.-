@@ -51,3 +51,12 @@ Commit the change to the `main` branch. GitHub Actions will build a new APK.
 - Keep the Groq key only as a Cloudflare **Secret**.
 - This Worker currently validates requests and image size, but does not yet have per-user rate limiting. Do not share the Worker URL publicly until abuse protection is added; requests can consume the account's API quota.
 - The free plan is limited and not unlimited. Check the current limits before use.
+
+
+## 4. Optional: use OpenAI for text chat only
+
+The Android text chat calls the Worker's `/chat` route. Photo solving continues to use the existing root route `/` and the existing `GROQ_API_KEY` secret.
+
+An adult account owner must review OpenAI's current terms and manage the API account, key, and any billing. ChatGPT subscriptions do not include API usage. Do not put the API key in the Android app or GitHub source.
+
+In Cloudflare Worker **Settings → Variables and Secrets**, add a Secret named `OPENAI_API_KEY`, then deploy the Worker. Keep the existing `GROQ_API_KEY` secret unchanged. The chat route uses OpenAI's Responses API; the image-solving route remains on Groq.
