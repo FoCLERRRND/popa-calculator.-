@@ -99,7 +99,7 @@ export default {
       }
       return json(status, 200, cors);
     }
-    const allowedPaths = new Set(["/", "/auth/register", "/auth/login", "/auth/logout", "/auth/logout-all", "/admin/users"]);
+    const allowedPaths = new Set(["/", "/chat", "/auth/register", "/auth/login", "/auth/logout", "/auth/logout-all", "/admin/users"]);
     if (!allowedPaths.has(path)) return json({ error: "Неизвестный адрес запроса." }, 404, cors);
     if (request.method !== "POST") return json({ error: "Используй POST." }, 405, cors);
 
@@ -207,6 +207,59 @@ export default {
           .bind(Math.floor(Date.now() / 1000), session.sub).run();
         return json({ ok: true }, 200, cors);
       }
+      if (path === "/chat") {
+        if (!(await consumeLimit(env.DB, "ai-minute:" + session.sub, 12, 60)) ||
+            !(await consumeLimit(env.DB, "ai-day:" + session.sub, 120, 86400))) {
+          return json({ error: "Достигнут временный лимит запросов к ИИ. Попробуй позже." }, 429, cors);
+        }
+        if (!env.OPENAI_API_KEY) return json({ error: "Чат ChatGPT пока не настроен на сервере. Нужен OPENAI_API_KEY." }, 503, cors);
+
+        const history = Array.isArray(body.history) ? body.history
+          .filter(item => item && (item.role === "user" || item.role === "assistant") && typeof item.content === "string")
+          .slice(-12)
+          .map(item => ({ role: item.role, content: item.content.slice(0, 12000) })) : [];
+        const question = typeof body.question === "string" ? body.question.slice(0, 4000).trim() : "";
+        if (question) history.push({ role: "user", content: question });
+        if (!history.length) return json({ error: "Напиши сообщение для ИИ." }, 400, cors);
+
+        const openAiResponse = await fetch("https://api.openai.com/v1/responses", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${env.OPENAI_API_KEY}`
+          },
+          body: JSON.stringify({
+            model: "gpt-6.2-sol",
+            instructions: "Ты — ChatGPT, помощник внутри учебного приложения ПОПА. Отвечай на русском языке, дружелюбно и понятно. Помогай с математикой и школьными темами, объясняй сложное простыми словами, показывай ход решения и проверяй вычисления. Если вопрос не связан с математикой, отвечай по существу. Не выдумывай факты и честно говори, если не уверен.",
+            input: history
+          })
+        });
+
+        const providerRaw = await openAiResponse.text();
+        let openAiData = {};
+        try { openAiData = JSON.parse(providerRaw); } catch (_) { openAiData = {}; }
+        if (!openAiResponse.ok) {
+          const providerError = openAiData?.error?.message || "OpenAI не прислал описание ошибки.";
+          const safeProviderError = String(providerError).replace(/[\\r\\n]+/g, " ").slice(0, 400);
+          return json({
+            error: "Ошибка OpenAI (HTTP " + openAiResponse.status + "): " + safeProviderError,
+            providerStatus: openAiResponse.status
+          }, 502, cors);
+        }
+
+        let answer = typeof openAiData.output_text === "string" ? openAiData.output_text : "";
+        if (!answer) {
+          const chunks = [];
+          for (const item of (openAiData.output || [])) {
+            if (item.type !== "message" || !Array.isArray(item.content)) continue;
+            for (const part of item.content) if (part.type === "output_text" && typeof part.text === "string") chunks.push(part.text);
+          }
+          answer = chunks.join("\\n");
+        }
+        if (!answer.trim()) return json({ error: "ChatGPT не вернул текстовый ответ. Попробуй ещё раз." }, 502, cors);
+        return json({ text: answer.trim() }, 200, cors);
+      }
+
       if (path !== "/") return json({ error: "Неизвестный адрес запроса." }, 404, cors);
       if (!(await consumeLimit(env.DB, "ai-minute:" + session.sub, 12, 60)) ||
           !(await consumeLimit(env.DB, "ai-day:" + session.sub, 120, 86400))) {
